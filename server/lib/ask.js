@@ -194,10 +194,12 @@ function tokenMatches(token) {
 // What the page shows: the question waiting, or null, for its token only.
 function current(token) {
   if (!tokenMatches(token)) return null;
-  return {
+  var q = {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message,
     options: pending.options, focus: pending.focus, timeout: pending.timeout
   };
+  if (pending.layout) q.layout = pending.layout;
+  return q;
 }
 
 /*
