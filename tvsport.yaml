@@ -2,9 +2,9 @@ tvsport:
   module: tvsport
   class: TvSport
   topic_prefix: lgtv
-  input: HDMI_1
   answer_entity: event.lg_tv_question_answer
-  # tvmatchens kanalnamn: nummer i Formulerns favoritlista (FHD-versionerna)
+  # Kanalerna i Formulerns favoriter (tvmatchens namn: nummer). Går en sändning
+  # på flera kanaler visas den här först; numren används inte än.
   channels:
     SVT1: 1
     SVT2: 2

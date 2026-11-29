@@ -1,12 +1,12 @@
 """
-tvsport.py - Sportmeny på TV:n från tvmatchen.nu (AppDaemon)
+tvsport.py - Sporttablå på TV:n från tvmatchen.nu (AppDaemon)
 
-Hämtar dagens sändningar från tvmatchen.nu var tionde minut och behåller dem
-som går på en kanal i Formulerns favoritlista. Eventet `tvsport_menu`
-(scriptet "Sportmeny", t.ex. i Glasshouse HA-bar) öppnar en meny på TV:n via
-Glasshouse fråga-dialog: först sport, sedan sändning. Valet skickas till
-Glasshouse som `command/stbChannel`, och TV:n knappar in kanalnumret på
-Formulern via Magic Remote.
+Hämtar dagens sändningar från tvmatchen.nu var tionde minut. Eventet
+`tvsport_menu` (scriptet "Sportmeny", t.ex. i Glasshouse HA-bar) öppnar
+tablån på TV:n via Glasshouse fråga-dialog: först "Pågår nu" och dagens
+sporter, sedan sändningarna med tid och kanal. Sändningar som är slut döljs,
+efter en ungefärlig längd per sport. Tablån är bara att titta på: ett val
+byter inte kanal.
 
 Dagens sändningar syns också i sensor.tv_sport_idag.
 """
@@ -20,16 +20,48 @@ import appdaemon.plugins.hass.hassapi as hass
 API = "https://www.tvmatchen.nu/api/fixtures/bydate?day={day}&dayBreakHour=5&tz=Europe%2FStockholm"
 TZ = ZoneInfo("Europe/Stockholm")
 ASK_ID = "tvsport"
-PAGE = 7          # rader per sida; den åttonde blir "Fler"
-LIVE_HOURS = 3    # en sändning som började för högst så här länge sedan räknas som pågående
+PAGE = 7  # rader per sida; den åttonde blir "Fler"
+
+# Ungefärlig längd per sport i timmar, för att dölja det som är slut.
+# tvmatchen anger bara starttid.
+DURATION = {
+    "Fotboll": 2.0,
+    "Ishockey": 2.5,
+    "Bandy": 2.0,
+    "Basket": 2.5,
+    "Handboll": 1.75,
+    "Innebandy": 2.0,
+    "Amerikansk fotboll": 3.5,
+    "Motor": 3.0,
+    "Golf": 6.0,
+    "Tennis": 3.0,
+    "Vinterstudio": 2.0,
+    "Cykel": 4.0,
+    "Dart": 4.0,
+    "Snooker": 4.0,
+    "Trav": 3.0,
+    "Ridsport": 3.0,
+}
+DEFAULT_DURATION = 2.0
+
+# Tjänster som tvmatchen listar men som inte är en kanal att titta på.
+NOT_CHANNELS = {"DBET", "Allente"}
+
+
+def channel_label(name):
+    """ "Viaplay SE" -> "Viaplay", "HBO Max (SE)" -> "HBO Max", "DAZN Sverige" -> "DAZN"."""
+    for suffix in (" (SE)", " SE", " Sverige"):
+        if name.endswith(suffix):
+            return name[: -len(suffix)]
+    return name
 
 
 class TvSport(hass.Hass):
 
     def initialize(self):
         self.prefix = self.args.get("topic_prefix", "lgtv")
-        self.input = self.args.get("input", "HDMI_1")
-        self.channels = {str(k): int(v) for k, v in (self.args.get("channels") or {}).items()}
+        # Kanaler i Formulerns favoriter: visas först när en sändning går på flera.
+        self.favourites = set(str(k) for k in (self.args.get("channels") or {}))
         self.answer_entity = self.args.get("answer_entity", "event.lg_tv_question_answer")
         self.items = []
         self.menu = None
@@ -53,6 +85,16 @@ class TvSport(hass.Hass):
                 out.extend(d.get(key) or [])
         return out
 
+    def pick_channel(self, channels):
+        names = [c.get("name") or "" for c in channels or []]
+        names = [n for n in names if n and n not in NOT_CHANNELS]
+        if not names:
+            return ""
+        for n in names:
+            if n in self.favourites:
+                return n
+        return channel_label(names[0])
+
     def refresh(self, kwargs):
         now = datetime.datetime.now(TZ)
         tv_day = (now - datetime.timedelta(hours=5)).date()
@@ -68,20 +110,16 @@ class TvSport(hass.Hass):
             if fid in seen:
                 continue
             seen.add(fid)
-            # Den första kanalen i favoritlistan, i tvmatchens ordning.
-            best = None
-            for c in f.get("channels") or []:
-                name = c.get("name") or ""
-                if name in self.channels:
-                    best = (name, self.channels[name])
-                    break
-            if not best:
+            channel = self.pick_channel(f.get("channels"))
+            if not channel:
                 continue
             try:
                 start = datetime.datetime.fromisoformat(f["date"].replace("Z", "+00:00")).astimezone(TZ)
             except Exception:  # noqa: BLE001
                 continue
-            if start < now - datetime.timedelta(hours=LIVE_HOURS):
+            sport = f.get("sport") or "Övrigt"
+            end = start + datetime.timedelta(hours=DURATION.get(sport, DEFAULT_DURATION))
+            if end <= now:
                 continue
             if f.get("home_team") and f.get("visiting_team"):
                 title = "%s – %s" % (f["home_team"], f["visiting_team"])
@@ -94,12 +132,12 @@ class TvSport(hass.Hass):
             items.append({
                 "id": str(fid),
                 "start": start.isoformat(),
+                "end": end.isoformat(),
                 "time": start.strftime("%H:%M"),
-                "sport": f.get("sport") or "Övrigt",
+                "sport": sport,
                 "league": f.get("league") or "",
                 "title": title,
-                "channel": best[0],
-                "number": best[1],
+                "channel": channel,
             })
         items.sort(key=lambda i: i["start"])
         self.items = items
@@ -111,11 +149,16 @@ class TvSport(hass.Hass):
             "broadcasts": items,
         })
 
-    # ---- menyn ----
+    # ---- tablån ----
 
-    def live(self):
+    def current(self):
+        """Sändningar som inte är slut, räknat nu (listan hämtas bara var tionde minut)."""
         now = datetime.datetime.now(TZ)
-        return [i for i in self.items if datetime.datetime.fromisoformat(i["start"]) <= now]
+        return [i for i in self.items if datetime.datetime.fromisoformat(i["end"]) > now]
+
+    def live(self, items):
+        now = datetime.datetime.now(TZ)
+        return [i for i in items if datetime.datetime.fromisoformat(i["start"]) <= now]
 
     def open_menu(self, event_name, data, kwargs):
         if not self.items:
@@ -125,31 +168,35 @@ class TvSport(hass.Hass):
 
     def show(self):
         m = self.menu
+        items = self.current()
         if m["level"] == "sports":
+            if not items:
+                self.menu = None
+                return self.ask("Sport på TV idag", "Inget mer på TV i dag.", [{"id": "ok", "label": "OK"}], False)
             rows = []
-            live = self.live()
+            live = self.live(items)
             if live:
                 rows.append({"id": "live", "label": "Pågår nu", "detail": "%d st" % len(live)})
             sports = []
-            for i in self.items:
+            for i in items:
                 if i["sport"] not in sports:
                     sports.append(i["sport"])
             for idx, s in enumerate(sports):
-                n = len([i for i in self.items if i["sport"] == s])
-                first = next(i for i in self.items if i["sport"] == s)
-                rows.append({"id": "s%d" % idx, "label": s, "detail": "%d st, från %s" % (n, first["time"])})
+                mine = [i for i in items if i["sport"] == s]
+                rows.append({"id": "s%d" % idx, "label": s, "detail": "%d st, från %s" % (len(mine), mine[0]["time"])})
             m["sports"] = sports
             title = "Sport på TV idag"
-            if not rows:
-                return self.ask("Sport på TV idag", "Inget på dina kanaler just nu.", [{"id": "ok", "label": "OK"}], False)
         else:
             if m["sport"] == "live":
-                chosen = self.live()
+                chosen = self.live(items)
                 title = "Pågår nu"
             else:
-                chosen = [i for i in self.items if i["sport"] == m["sport"]]
+                chosen = [i for i in items if i["sport"] == m["sport"]]
                 title = m["sport"]
             rows = [{"id": "f" + i["id"], "label": "%s %s" % (i["time"], i["title"]), "detail": i["channel"]} for i in chosen]
+            if not rows:
+                m.update(level="sports", page=0)
+                return self.show()
         pages = max(1, (len(rows) + PAGE - 1) // PAGE)
         page = m["page"] % pages
         shown = rows[page * PAGE:(page + 1) * PAGE]
@@ -184,13 +231,5 @@ class TvSport(hass.Hass):
                 self.menu = None
                 return
             return self.show()
-        if choice.startswith("f"):
-            item = next((i for i in self.items if i["id"] == choice[1:]), None)
-            self.menu = None
-            if item:
-                self.tune(item)
-
-    def tune(self, item):
-        payload = {"channel": item["number"], "input": self.input, "name": item["channel"]}
-        self.log("Byter till %s (%d) för %s" % (item["channel"], item["number"], item["title"]))
-        self.call_service("mqtt/publish", topic="%s/command/stbChannel" % self.prefix, payload=json.dumps(payload, ensure_ascii=False))
+        # En sändning vald: tablån är bara att titta på, så menyn stängs.
+        self.menu = None
