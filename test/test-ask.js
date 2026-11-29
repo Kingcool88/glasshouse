@@ -45,7 +45,14 @@ var many = ask.parse({ title: 'x', options: ['a', 'b', 'c', 'd', 'e'], timeout: 
 assert.strictEqual(many.options.length, 4);
 assert.strictEqual(many.timeout, 600);
 assert.strictEqual(many.focus, 3);
-console.log('  ✓ a question is read from text or JSON, with options capped and Yes/No by default');
+assert.strictEqual(many.layout, undefined);
+assert.strictEqual(ask.parse({ title: 'x', options: [{ id: 'a', detail: 'not shown in a row' }] }).question.options[0].detail, undefined);
+var listed = ask.parse({ title: 'Ishockey', layout: 'list',
+  options: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return { id: 'f' + n, label: '19:00 Match ' + n, detail: 'TV4 Hockey' }; }) }).question;
+assert.strictEqual(listed.layout, 'list');
+assert.strictEqual(listed.options.length, 8, 'a list takes eight');
+assert.deepEqual(listed.options[0], { id: 'f1', label: '19:00 Match 1', detail: 'TV4 Hockey' });
+console.log('  ✓ a question is read from text or JSON, with options capped and Yes/No by default, and up to eight with details as a list');
 
 // First question: installed, then launched; the answer is published once.
 var result = null;
