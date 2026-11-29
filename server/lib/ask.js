@@ -34,6 +34,10 @@ var msg = require('./say').msg;
 
 var APP = 'com.tvweb.ask';
 var MAX_OPTIONS = 4;
+// layout "list": the answers one under the other, each with a detail on its
+// right, for a choice of programmes or channels.
+var MAX_LIST_OPTIONS = 8;
+var MAX_DETAIL = 30;
 var MAX_TEXT = 200;
 var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
@@ -74,14 +78,19 @@ function parse(raw) {
   var title = trimmed(q.title || q.question, MAX_TEXT);
   var message = trimmed(q.message, MAX_TEXT);
   if (!title && !message) return { error: 'no title or message' };
+  var list = q.layout === 'list';
   var options = [];
   (Array.isArray(q.options) ? q.options : []).forEach(function (o, i) {
-    if (options.length >= MAX_OPTIONS) return;
+    if (options.length >= (list ? MAX_LIST_OPTIONS : MAX_OPTIONS)) return;
     if (typeof o === 'string') o = { id: o, label: o };
     if (!o || typeof o !== 'object') return;
     var label = trimmed(o.label || o.title || o.id, MAX_LABEL);
     var id = trimmed(o.id || label || ('option' + (i + 1)), MAX_LABEL);
-    if (label) options.push({ id: id, label: label });
+    if (!label) return;
+    var option = { id: id, label: label };
+    var detail = list ? trimmed(o.detail, MAX_DETAIL) : '';
+    if (detail) option.detail = detail;
+    options.push(option);
   });
   if (!options.length) {
     options = [{ id: 'yes', label: msg('srv.ask.yes', 'Yes') }, { id: 'no', label: msg('srv.ask.no', 'No') }];
@@ -91,16 +100,16 @@ function parse(raw) {
   if (timeout > MAX_TIMEOUT_S) timeout = MAX_TIMEOUT_S;
   var focus = parseInt(q.focus, 10);
   if (!(focus >= 0 && focus < options.length)) focus = 0;
-  return {
-    question: {
-      id: trimmed(q.id, MAX_LABEL) || 'question',
-      title: title,
-      message: message,
-      options: options,
-      focus: focus,
-      timeout: timeout
-    }
+  var question = {
+    id: trimmed(q.id, MAX_LABEL) || 'question',
+    title: title,
+    message: message,
+    options: options,
+    focus: focus,
+    timeout: timeout
   };
+  if (list) question.layout = 'list';
+  return { question: question };
 }
 
 function finish(eventType, choice) {

@@ -406,7 +406,7 @@ Its form asks what puts the question up, the question and its buttons, how long 
 
 The rest of this section is for writing the automation by hand, for more than two answers or a question that needs more than the form has.
 
-The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question came first), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0.
+The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question came first), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0. With `"layout": "list"` the answers stand one under the other, up to eight, each with an optional `detail` shown on its right, for a choice such as today's broadcasts: `{'id': 'f1', 'label': '19:00 Frölunda – Skellefteå', 'detail': 'TV4 Hockey'}`.
 
 Sending the question's `id` to `<topicPrefix>/command/askClose` takes it off the screen, with `closed`, as when the same question was answered in a phone notification. An empty payload closes whichever question is up.
 

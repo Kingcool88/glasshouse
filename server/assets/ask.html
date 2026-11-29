@@ -26,6 +26,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:#2c2c2e;color:#e0e0e0;border:2px solid #3a3a3c;overflow:hidden;text-overflow:ellipsis;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
+/* layout "list": one answer a row, its detail on the right. */
+.list #card{text-align:left}
+.list #buttons{margin-top:28px;white-space:normal}
+.list .btn{display:block;min-width:0;max-width:none;margin:0 0 10px;padding:14px 28px;font-size:30px;white-space:nowrap}
+.list .btn.focus{-webkit-transform:scale(1.02);transform:scale(1.02)}
+.detail{float:right;margin-left:24px;color:#9a9a9e}
+.focus .detail{color:#555}
 #bar{position:absolute;left:28px;right:28px;bottom:14px;height:6px;border-radius:3px;background:#333;overflow:hidden}
 #left{height:100%;width:100%;background:#8e8e93}
 /* After an answer that set something going, such as an update: its steps. */
@@ -185,7 +192,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     $('message').textContent = q.message || '';
     var html = '';
     q.options.forEach(function (o, i) {
-      html += '<div class="btn" data-i="' + i + '">' + esc(o.label) + '</div>';
+      html += '<div class="btn" data-i="' + i + '">' +
+        (o.detail ? '<span class="detail">' + esc(o.detail) + '</span>' : '') + esc(o.label) + '</div>';
     });
     $('buttons').innerHTML = html;
     setFocus(q.focus || 0);
@@ -193,7 +201,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(tick);
     tick = setInterval(countdown, 250);
     countdown();
-    document.body.className = 'on';
+    document.body.className = 'on' + (q.layout === 'list' ? ' list' : '');
     clearInterval(check);
     check = setInterval(stillAsked, CHECK_MS);
   }
