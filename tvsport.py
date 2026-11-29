@@ -67,7 +67,9 @@ class TvSport(hass.Hass):
         self.menu = None
         self.listen_event(self.open_menu, "tvsport_menu")
         self.listen_state(self.on_answer, self.answer_entity, attribute="all")
-        self.run_every(self.refresh, "now", 600)
+        # run_every med "now" kör första gången först efter ett intervall.
+        self.run_in(self.refresh, 5)
+        self.run_every(self.refresh, "now+600", 600)
 
     # ---- tvmatchen ----
 
