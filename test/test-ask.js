@@ -71,6 +71,7 @@ var cur = ask.current(token);
 assert.strictEqual(cur.title, 'Cinema?');
 assert.strictEqual(cur.options[1].label, 'Nej');
 assert.strictEqual(cur.token, undefined, 'the token is not handed back');
+assert.strictEqual(cur.layout, undefined, 'buttons in a row unless asked for a list');
 assert.strictEqual(ask.answer(token, 'maybe'), false, 'an option not offered is refused');
 assert.strictEqual(ask.answer(String(cur.seq), 'ja'), false, 'the seq alone answers nothing');
 assert.strictEqual(ask.answer('', 'ja'), false);
@@ -146,5 +147,12 @@ assert.strictEqual(ask.progressFor(''), null);
 ask.progress('upd', { title: 'Updating', step: 9, steps: 4, state: 'bogus' });
 assert.strictEqual(ask.progressFor(updToken).state, 'working', 'an unknown state is shown as working');
 console.log('  ✓ an answer can be followed on its card, by that card only');
+
+// A list reaches the page as a list.
+ask.ask({ id: 'sport', title: 'Sport', layout: 'list', options: [{ id: 'a', label: '19:00 A – B', detail: 'TV4 Hockey' }] });
+var listedNow = ask.current(tok());
+assert.strictEqual(listedNow.layout, 'list');
+assert.strictEqual(listedNow.options[0].detail, 'TV4 Hockey');
+console.log('  ✓ a list question is handed to the page with its layout');
 
 console.log('\nALL test-ask.js assertions passed!\n');
