@@ -114,6 +114,8 @@ var updater = null;
 var updateAsk = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
+/** @type {typeof import('./stbchannel')} */
+var stbChannel = null;
 /** @type {typeof import('./devtools')} */
 var devtoolsModule = null;
 /** @type {typeof import('./ntp')} */
@@ -697,6 +699,11 @@ function doControl(action, value, cb) {
           setOut(sAlias, done);
         });
       });
+
+    case 'stbChannel':
+      // A channel number for a set-top box, sent by LG's universal control (lib/stbchannel).
+      if (!stbChannel) return cb({ ok: false, error: 'not available' });
+      return stbChannel.tune(value, cb);
 
     case 'channel':
       return sendMediaKey(String(value).toLowerCase() === 'down' ? 'channelDown' : 'channelUp', function (ok) {
@@ -1626,6 +1633,7 @@ function init(opts) {
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
   if (opts.inputBanner) inputBanner = opts.inputBanner;
+  if (opts.stbChannel) stbChannel = opts.stbChannel;
   if (opts.devtools) devtoolsModule = opts.devtools;
   if (opts.ntp) ntpModule = opts.ntp;
   if (opts.history) historyModule = opts.history;

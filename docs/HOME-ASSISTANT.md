@@ -469,6 +469,16 @@ action:
 
 ---
 
+### 10. A channel on a set-top box
+`<topicPrefix>/command/stbChannel` tunes a set-top box on an HDMI input to a channel number, with the TV's Magic Remote as an IR blaster. The box has to be set up as a set-top box in LG's **Device Connector**, with its brand, so that the remote sends its IR codes; over SIMPLINK alone the TV sends a box no digits. The payload is the number, or `{"channel": 30, "input": "HDMI_1", "name": "V Sport Vinter"}`: without `input` it goes to the HDMI input in front, and with one the TV switches to it first. The remote has to be awake to send: if it is resting, the TV asks for it to be moved, with `name` or the number, and the channel is sent once it is, or given up on after 20 seconds.
+
+```yaml
+action: mqtt.publish
+data:
+  topic: lgtv/command/stbChannel
+  payload: '{"channel": 30, "input": "HDMI_1", "name": "V Sport Vinter"}'
+```
+
 ## Universal Media Player Setup
 
 Home Assistant's own MQTT discovery has no `media_player` platform, so Glasshouse cannot create one through discovery alone. Two ways to still get one media control card:

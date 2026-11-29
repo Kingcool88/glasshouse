@@ -69,6 +69,7 @@ var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
+var stbChannel = require('./lib/stbchannel');
 var compat = require('./lib/compat');
 
 /*
@@ -983,6 +984,7 @@ controls.init({
   updater: updater,
   updateAsk: updateAsk,
   inputBanner: inputBanner,
+  stbChannel: stbChannel,
   devtools: devtools,
   ntp: ntpClient,
   history: history,
@@ -1253,6 +1255,15 @@ updateAsk.init({
 });
 // LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
 inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
+// Channel numbers for a set-top box, through LG's universal control.
+stbChannel.init({
+  luna: luna,
+  toast: function (text) {
+    doControl('toast', say.forLocale(text, clockFormat.qtLocale()), function (r) {
+      if (!r || !r.ok) console.error('stb: toast failed: ' + ((r && r.error) || 'no answer'));
+    });
+  }
+});
 
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });

@@ -4243,6 +4243,15 @@ On an OLED77C64LA (webOS 11.1, firmware 43.11.77) with a Formuler Z11 Pro Max on
 - **Logs:** the app's own lines (`I_UICTRL`, `FR01_2_INBA_SHOW_LAUNCH`) were not written to `/var/log/messages` though its PmLog context was at info, and the TV has no journal, so when the banner goes cannot be read.
 - **Capture:** `com.webos.service.capture/executeOneShot` on this TV included the HDMI picture under the banner, where webOS 5 and later had captured black on other TVs.
 
+## Channel numbers for a set-top box over universal control (C6, webOS 11.1)
+
+On an OLED77C64LA (webOS 11.1, firmware 43.11.77) with a Formuler Z11 Pro Max on HDMI 1, the TV could send the box a channel number only once the box was set up as a set-top box in Device Connector, so that the Magic Remote sends its IR codes.
+
+- **SIMPLINK alone:** `com.webos.service.universalcontrolmanager/getKeyList` (it needs `subscribe`) gave the box, a CEC playback device (type 4), arrows, OK, colours, media keys and channel up/down, but no digits, and `com.webos.service.networkinput/test/sendKeyCode` with 48–57 did not reach it.
+- **Set up in Device Connector:** the same list gained `webOS_Num0` to `webOS_Num9`, `webOS_STBMenu` and the page keys, and the CEC keys (`webOS_CECP…`) left it. SIMPLINK stayed on.
+- **The call:** `ls-monitor` showed the input app sending `sendCommand` with `{"channel":"","connectedInput":"HDMI_1","key":"webOS_ChannelUp","type":"key"}` for each channel key, answered `ir_cmd_called`, after which `com.webos.service.ics` had `com.webos.service.mrcu` send the code (`/ir/sendUeiIrCmd`). `{"channel":"30","connectedInput":"HDMI_1","key":"","type":"channel"}` from luna-send tuned the box to 30. Other names (`inputId`, `keyCode`) got no answer at all, and other `type` values `invalid_value_requested`.
+- **The remote has to be awake:** with the Magic Remote at rest, the same call was answered `invalid_condition_requested`; moved, the next one went through. A single digit as `"type":"key"` was refused the same way.
+
 ## Stored calibration files (rooted LG OLED)
 
 A 1D LUT, 3D LUT, 3x3 gamut matrix or enable flag written to the picture
