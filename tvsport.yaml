@@ -1,0 +1,46 @@
+tvsport:
+  module: tvsport
+  class: TvSport
+  topic_prefix: lgtv
+  input: HDMI_1
+  answer_entity: event.lg_tv_question_answer
+  # tvmatchens kanalnamn: nummer i Formulerns favoritlista (FHD-versionerna)
+  channels:
+    SVT1: 1
+    SVT2: 2
+    TV3: 3
+    TV4: 4
+    Kanal 5: 5
+    TV6: 6
+    Sjuan: 7
+    TV8: 8
+    Kanal 9: 9
+    TV10: 10
+    Kanal 11: 11
+    TV12: 12
+    V Sport Premium: 13
+    V Ultra HD: 16
+    V Sport Ultra HD: 16
+    Viaplay Sport: 18
+    V Sport Extra: 20
+    V Sport 1: 22
+    V Sport Football: 24
+    V Sport Fotboll: 24
+    V Sport Golf: 26
+    V Sport Motor: 28
+    V Sport Vinter: 30
+    TV4 Sportkanalen: 32
+    TV4 Fotboll: 34
+    TV4 Hockey: 36
+    TV4 Motor: 38
+    TV4 Tennis: 40
+    TV4 Sport Live 1: 42
+    TV4 Sport Live 2: 44
+    TV4 Sport Live 3: 46
+    TV4 Sport Live 4: 48
+    Eurosport 1 SE: 50
+    Eurosport 1: 50
+    Eurosport 2 SE: 51
+    Eurosport 2: 51
+    MUTV: 52
+    SVT24: 57
