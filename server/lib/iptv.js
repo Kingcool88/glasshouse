@@ -1402,7 +1402,8 @@ function setLineup(body, cb) {
       return cb({ ok: false, error: 'save' });
     }
     if (body.action === 'undo') undoStack.pop();
-    else {
+    // A lock is not an edit Undo takes back.
+    else if (body.action !== 'lock') {
       undoStack.push(before);
       if (undoStack.length > UNDO_MAX) undoStack.shift();
     }
@@ -1430,7 +1431,10 @@ function setLineup(body, cb) {
 function undoLineup() {
   if (!undoStack.length) return { ok: false, error: 'undo' };
   var carriedNow = lineupLib.carried(selection), generation = selection.generation;
+  // The locks stay as they are: Undo is no way round the PIN.
+  var locked = selection.locked;
   lineupLib.restore(selection, undoStack[undoStack.length - 1]);
+  selection.locked = locked;
   var composition = lineupLib.carried(selection) !== carriedNow;
   selection.generation = composition ? generation + 1 : generation;
   return { ok: true, changed: true, composition: composition };

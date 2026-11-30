@@ -727,6 +727,8 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .gr .gnm{font-size:22px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gr.focus .gnm{color:#ece7df}
 .gr .gnm em{font-style:normal;color:#6b665e;margin-right:12px;font-variant-numeric:tabular-nums}
+/* A channel locked with the PIN. */
+.gr .gnm em.lk{margin:0 0 0 10px;font-size:15px;letter-spacing:.5px;border:1px solid #3a3732;border-radius:4px;padding:1px 6px;vertical-align:2px}
 .gr .lane{position:relative;-webkit-flex:1 1 auto;flex:1 1 auto;overflow:hidden}
 .gc{position:absolute;top:5px;bottom:5px;padding:9px 14px 0;background:#100f0d;border-radius:4px;overflow:hidden;outline:2px solid transparent;outline-offset:-2px;white-space:nowrap;
   -webkit-transition:background-color .12s,outline-color .12s;transition:background-color .12s,outline-color .12s}
@@ -4935,7 +4937,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           esc(loading ? '\u2026' : t('home.tv.guideNone', 'No guide for these hours')) + '</b></div>';
       }
       html += '<div class="gr' + (focusRow ? ' focus' : '') + '" data-g="' + r + '"><div class="gch"><span class="glyph">' + glyphHtml(it) + '</span>' +
-        '<span class="gnm">' + (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(it.name) + '</span></div><div class="lane">' + cells + '</div></div>';
+        '<span class="gnm">' + (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(it.name) + (it.locked ? '<em class="lk">PIN</em>' : '') + '</span></div><div class="lane">' + cells + '</div></div>';
     });
     $('gBody').innerHTML = html;
     wireGlyphs($('gBody'));

@@ -610,6 +610,14 @@ step('a channel locks only with the PIN, set once, checked with a limit on tries
       iptv.setLineup({ action: 'lock', id: id, token: set.token }, function (r) {
         assert.equal(r.ok, true);
         assert.strictEqual(iptv.lineup().channels.filter(function (c) { return c.id === id; })[0].locked, true);
+        // An edit after the lock, undone: the lock stays.
+        iptv.setLineup({ action: 'rename', id: id, name: 'Renamed for a moment' }, function () {
+          iptv.setLineup({ action: 'undo' }, function () {
+            var after = iptv.lineup().channels.filter(function (c) { return c.id === id; })[0];
+            assert.notEqual(after.name, 'Renamed for a moment');
+            assert.strictEqual(after.locked, true, 'Undo is no way round the PIN');
+          });
+        });
         for (var i = 0; i < 5; i++) assert.equal(iptv.pinAction({ action: 'check', pin: '0000' }).error, 'wrong');
         assert.equal(iptv.pinAction({ action: 'check', pin: '4321' }).error, 'wait', 'five wrong a minute, then a wait');
         assert.equal(iptv.pinAction({ action: 'clear' }, false).error, 'forbidden', 'not from Home');
