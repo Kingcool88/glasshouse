@@ -275,6 +275,8 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
    for 3:11 to 341px for 3:09. */
 .alternative #clock{font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum"}
 .alternative:not(.arranging) .row > h2{display:none}
+/* The Sport row's tiles carry no channel's name or logo, so its heading stays to say what they are. */
+.alternative:not(.arranging) .row[data-key=sport] > h2{display:block;padding:0 112px;font-size:21px;margin-bottom:6px}
 .alternative .row{margin-bottom:10px}
 .alternative .tile{border-radius:18px;margin-right:12px;background:rgba(12,11,10,.45)}
 .alternative .tile.focus{background:rgba(20,19,16,.86)}
@@ -4315,10 +4317,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // The list's pages: the lineup's sections, in their order.
   function listGroups() {
-    var out = [];
+    // The owner's lists first, in their order, as in the guide's tabs.
+    var out = ownListKeys().filter(function (k) { return inList(ownList(k), player.items).length; });
     player.items.forEach(function (it) { if (out.indexOf(sectionOf(it)) === -1) out.push(sectionOf(it)); });
-    // The owner's lists after the sections.
-    return out.concat(ownListKeys().filter(function (k) { return inList(ownList(k), player.items).length; }));
+    return out;
   }
   function groupItems() {
     var g = player.groups[player.group], own = ownList(g);
@@ -5445,6 +5447,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // First: another group, without going up to the tabs.
     if (guide.groups.length > 1) rows.push({ kind: 'groups', add: true, label: t('home.tv.menuGroups', 'Groups\u2026') });
     if (sportTiles().length) rows.push({ kind: 'sports', add: true, label: t('home.sport.menu', 'Sport now\u2026') });
+    // In one of the owner's lists: the channel's place in it.
+    var inOwn = guide.open && ownList(guide.groups[guide.group]);
+    if (inOwn && inOwn.ids.length > 1 && inOwn.ids.indexOf(it.id) !== -1) {
+      rows.push({ kind: 'move', dir: -1, add: true, label: t('home.tv.moveUp', 'Move up in {list}', { list: inOwn.name }) });
+      rows.push({ kind: 'move', dir: 1, add: true, label: t('home.tv.moveDown', 'Move down in {list}', { list: inOwn.name }) });
+      rows.push({ kind: 'move', dir: 'first', add: true, label: t('home.tv.moveFirst', 'Move first in {list}', { list: inOwn.name }) });
+    }
     if (lmenu.prog) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }) });
     if (playable(it)) rows.push({ kind: 'multi', on: multi.picks.indexOf(it.id) !== -1, label: t('home.tv.multiRow', 'In multiview') });
     if (multi.picks.length >= 2) rows.push({ kind: 'multi-open', add: true, label: t('home.tv.multiOpen', 'Open multiview ({n} channels)', { n: multi.picks.length }) });
@@ -5490,6 +5499,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       tvLineup.lists = tvLineup.lists.filter(function (x) { return x.ids.length; });
       if (lmenu.open) renderListMenu();
+      if (guide.open) guideRegroup();
+    });
+  }
+
+  // A channel a place up or down its list, or first: the menu stays for the next step.
+  function moveInList(list, it, dir) {
+    if (!list || lmenu.busy) return;
+    lmenu.busy = true;
+    postJson('/api/iptv/lineup', { action: 'list-move', list: list.id, id: it.id, dir: dir }, function (r) {
+      lmenu.busy = false;
+      if (!r || !r.ok) return toast(t('home.tv.saveFailed', 'That didn\u2019t save'));
+      var from = list.ids.indexOf(it.id), to = dir === 'first' ? 0 : from + dir;
+      if (from !== -1 && to >= 0 && to < list.ids.length) list.ids.splice(to, 0, list.ids.splice(from, 1)[0]);
+      navTick();
       if (guide.open) guideRegroup();
     });
   }
@@ -5933,6 +5956,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         renderGuide();
         return true;
       }
+      if (row.kind === 'move') { moveInList(ownList(guide.groups[guide.group]), lmenu.it, row.dir); return true; }
       if (row.kind === 'record') toggleRecording(lmenu.it, lmenu.prog);
       else if (row.kind === 'multi') multiPick(lmenu.it);
       else if (row.kind === 'multi-open') { closeListMenu(); openMulti(); }
