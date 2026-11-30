@@ -285,6 +285,17 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   The length is the guide's and five minutes. Home plays it in the TV's own
   player, which seeks within an HLS archive; elsewhere a seek opens the
   address again from that minute.
+- **Recordings** (`lib/iptv-recordings.js`, `lib/iptv-record-worker.js`).
+  `recordings.json` lists what is recorded or set to be; one is started 30 s
+  before its programme and runs to 5 minutes past its end, one at a time.
+  The worker, a child of the server, opens the file on the stick and starts
+  curl or wget with it as standard output, so the stream passes through no
+  node process; a dropped download is asked for again into the same file, a
+  part is closed at 3.5 GB (FAT32), and the recording ends with 256 MB left
+  on the stick. The stream is the channel's MPEG-TS one (`streamUrl` asked
+  for `ts`). The server stopping cuts a recording, and what was written
+  stays. `/api/iptv/recording` gives Home's player a part's file with byte
+  ranges, to requests from the TV itself.
 - **Search.** `/api/iptv/find` matches the lineup's channel names in the
   server and the guide's programmes in the worker's `find` job, on the
   interactive lane, a playlist at a time: every word of the query in the

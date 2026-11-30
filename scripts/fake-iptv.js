@@ -22,6 +22,8 @@
  *                            max_connections 1, active_cons counted from
  *                            segment fetches in the last 12 s.
  *   /live/u/p/<id>.m3u8      302 to a token that expires in 90 s.
+ *   /live/u/p/<id>.ts        the same channel as one MPEG-TS stream, for as
+ *                            long as it is read (Home's own player, recordings).
  *   /timeshift/u/p/<min>/<YYYY-MM-DD:HH-MM>/<id>.m3u8
  *                            a programme from the archive, which every third
  *                            channel keeps for two days: a finished HLS
@@ -414,6 +416,27 @@ const server = http.createServer((req, res) => {
     if (ACCOUNTS[decodeURIComponent(m[1])] !== decodeURIComponent(m[2])) return send(res, 401, 'no', 'text/plain');
     if (activeCons(who) >= 1) return send(res, 403, 'max connections', 'text/plain');
     const id = +m[3];
+    if (m[4] === 'ts') {
+      // MPEG-TS as a panel sends it: the test channel's segments one after another, for as long as it is read.
+      const segDir = path.join(work, 'hls', String(streamFor(id)));
+      let last = '';
+      res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Access-Control-Allow-Origin': '*' });
+      const feed = () => {
+        let names = [];
+        try { names = fs.readdirSync(segDir).filter(f => /^seg-\d+\.ts$/.test(f)).sort(); } catch (e) {}
+        // The newest is still being written.
+        for (const f of names.slice(0, -1)) {
+          if (f <= last) continue;
+          last = f;
+          try { res.write(fs.readFileSync(path.join(segDir, f))); } catch (e) {}
+        }
+        state.segments.push({ client: who, session: 'ts-' + id, at: Date.now() });
+      };
+      feed();
+      const timer = setInterval(feed, 1000);
+      req.on('close', () => clearInterval(timer));
+      return;
+    }
     return send(res, 302, '', 'text/plain', { Location: `${BASE}/hls/${streamFor(id)}/index.m3u8?ch=${id}&token=${issueToken(id)}` });
   }
   m = /^\/timeshift\/([^/]+)\/([^/]+)\/(\d+)\/([^/]+)\/(\d+)\.(m3u8|ts)$/.exec(p);

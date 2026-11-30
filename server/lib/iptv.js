@@ -17,6 +17,7 @@
  *                      live TV may pause (timeshift)                (here)
  *   selection.json     the lineup, the row's favourites, renames, the owner's lists (here, lib/iptv-lineup)
  *   reminders.json     programmes to come the TV asks about          (lib/iptv-reminders)
+ *   recordings.json    programmes recorded, or to be, to a USB stick  (lib/iptv-recordings)
  *   <pl>/current.json  which candidate of each kind is published     (here)
  *   <pl>/snap-*        a playlist read: meta.json, groups.json, index.tsv, ... (worker)
  *   <pl>/sel-*         the lineup's channels: added.json, streams/, logos/
@@ -41,6 +42,7 @@ var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
+var iptvRecordings = require('./iptv-recordings');
 var Splice = require('./iptv-splice').Splice;
 var iptvParse = require('./iptv-parse');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
@@ -2163,6 +2165,24 @@ function streamEvent(body) {
 // ---------------------------------------------------------------- lifecycle
 
 /*
+ * A channel's stream as a recording needs it (lib/iptv-recordings): MPEG-TS,
+ * which curl can write to a file as it comes. id is 'pl:key'.
+ */
+var recordingsRevision = 0;
+function recordUrl(id) {
+  var cut = String(id).indexOf(':');
+  var s = cut === -1 ? null : streamUrl(id.slice(0, cut), id.slice(cut + 1), 'ts');
+  return s ? { url: s.url, format: s.format } : null;
+}
+
+// A programme to record, with its channel's name from the lineup.
+function addRecording(body, cb) {
+  var c = body && getLineup().byId[body.id];
+  if (!c) return cb({ ok: false, error: 'channel' });
+  iptvRecordings.add({ id: body.id, start: body.start, end: body.end, title: body.title, channel: c.name }, cb);
+}
+
+/*
  * A programme the owner asked to be reminded of is about to start: handed on
  * (tvweb asks on the TV, with Watch) with its channel's name in the lineup.
  */
@@ -2177,7 +2197,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number,
+ *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number }} opts
  */
@@ -2194,6 +2214,9 @@ function init(opts) {
   if (opts.onFront) frontFn = opts.onFront;
   if (opts.onReminder) reminderFn = opts.onReminder;
   iptvReminders.init({ file: path.join(dir, 'reminders.json'), nowMs: nowMs, fire: fireReminder });
+  iptvRecordings.init({ file: path.join(dir, 'recordings.json'), nowMs: nowMs, launch: launchFn, nodePath: nodePath, ua: timeshift.UA,
+    client: timeshift.client, stick: timeshift.stickRoot, url: recordUrl, onChange: function () { recordingsRevision++; changed(); },
+    partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs });
   if (typeof opts.catchupMs === 'number') catchupMs = opts.catchupMs;
   if (opts.procDir) procDir = opts.procDir;
   if (opts.nodePath) nodePath = opts.nodePath;
@@ -2230,6 +2253,7 @@ function start() {
   gcTimer = setInterval(gc, MINUTE);
   scheduleNowNextTimer();
   iptvReminders.start();
+  iptvRecordings.start();
   pump();
 }
 
@@ -2245,6 +2269,7 @@ function stop() {
   if (monitorTimer) { clearInterval(monitorTimer); monitorTimer = null; }
   timeshift.stop();
   iptvReminders.stop();
+  iptvRecordings.stop();
 }
 
 // The TV woke: the schedule may have slept through its times.
@@ -2279,6 +2304,11 @@ module.exports = {
   reminders: iptvReminders.all,
   setReminder: iptvReminders.set,
   pinAction: pinAction,
+  recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all() }; },
+  addRecording: addRecording,
+  removeRecording: iptvRecordings.remove,
+  stopRecording: iptvRecordings.stopNow,
+  recordingFile: iptvRecordings.filePath,
   relay: relayStream,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

@@ -2543,7 +2543,10 @@ function startGlasshouseHome() {
     onFront: function () { iptvFrontChanged(); },
     onReminder: askReminder,
     // File-only, for the emulator: how long after start overdue jobs wait.
-    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined
+    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined,
+    // File-only, for the emulator: where USB sticks are mounted, and the list of mounts.
+    usbRoot: CONFIG.iptv && typeof CONFIG.iptv.usbRoot === 'string' ? CONFIG.iptv.usbRoot : undefined,
+    mountsFile: CONFIG.iptv && typeof CONFIG.iptv.mountsFile === 'string' ? CONFIG.iptv.mountsFile : undefined
   });
   var weather = require('./lib/weather');
   weather.init({ getJson: fetchLib.getJson });

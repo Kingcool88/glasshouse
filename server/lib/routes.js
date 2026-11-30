@@ -1705,6 +1705,35 @@ function pipeIptvFile(req, res, file, type) {
 }
 
 /*
+ * A file with byte ranges, as a player seeking in a recording asks for it.
+ * One range, as players send; anything else is the whole file.
+ */
+function pipeRange(req, res, file, type) {
+  fs.stat(file, function (err, st) {
+    if (err || !st.isFile()) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+    var m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+    var from = 0, to = st.size - 1, partial = false;
+    if (m && (m[1] || m[2]) && st.size > 0) {
+      if (m[1]) { from = parseInt(m[1], 10); if (m[2]) to = Math.min(to, parseInt(m[2], 10)); }
+      else from = Math.max(0, st.size - parseInt(m[2], 10));
+      if (!(from <= to)) {
+        res.writeHead(416, { 'Content-Range': 'bytes */' + st.size });
+        return res.end();
+      }
+      partial = true;
+    }
+    var head = { 'Content-Type': type, 'Content-Length': st.size ? to - from + 1 : 0, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+    if (partial) head['Content-Range'] = 'bytes ' + from + '-' + to + '/' + st.size;
+    res.writeHead(partial ? 206 : 200, head);
+    if (req.method === 'HEAD' || !st.size) return res.end();
+    var stream = fs.createReadStream(file, { start: from, end: to });
+    stream.on('error', function () { res.end(); });
+    res.on('close', function () { try { stream.destroy(); } catch (e) {} });
+    stream.pipe(res);
+  });
+}
+
+/*
  * Internet TV (lib/iptv). Nothing here carries a playlist's URL, user name
  * or password back, except the play URL, which only the TV itself is given:
  * Home plays it in its own <video>.
@@ -1727,6 +1756,14 @@ function handleIptvRoute(req, res, u, pathname) {
     // Home's search: channels and programmes from the guide, never a link.
     if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);
     if (pathname === '/api/iptv/reminders') return reply({ ok: true, reminders: iptvModule.reminders() });
+    if (pathname === '/api/iptv/recordings') return reply(iptvModule.recordings());
+    if (pathname === '/api/iptv/recording') {
+      // A recording's file from the stick, for Home's player, which seeks in it by byte range.
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      var recFile = iptvModule.recordingFile(String(qs.rid || ''), String(qs.part || '1'));
+      if (!recFile) return send(res, 404, JSON.stringify({ ok: false, error: 'no recording' }));
+      return pipeRange(req, res, recFile, 'video/mp2t');
+    }
     if (pathname === '/api/iptv/search') return iptvModule.search(String(qs.pl || ''), String(qs.q || ''), String(qs.group || ''), reply);
     if (pathname === '/api/iptv/guide') {
       var nn = iptvModule.nowNext();
@@ -1784,6 +1821,11 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/selection') return iptvModule.setSelection(body, reply);
       if (pathname === '/api/iptv/lineup') return iptvModule.setLineup(body, reply);
       if (pathname === '/api/iptv/reminder') return reply(iptvModule.setReminder(body));
+      if (pathname === '/api/iptv/record') {
+        if (body && body.action === 'remove') return reply(iptvModule.removeRecording(body));
+        if (body && body.action === 'stop') return reply(iptvModule.stopRecording(body));
+        return iptvModule.addRecording(body, reply);
+      }
       // Clearing the PIN is the dashboards' alone: Home, on the TV, may only check it or set the first.
       if (pathname === '/api/iptv/pin') return reply(iptvModule.pinAction(body, !fromTV(req)));
       if (pathname === '/api/iptv/lease') return reply(iptvModule.lease(body && body.on === true, body && body.full === true, body && body.open === true));

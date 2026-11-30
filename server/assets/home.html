@@ -736,6 +736,10 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .gc.arch{background:#0f0e0c}
 .gc.arch b{color:#a39d93}
 .gc.arch b:before{content:"\21BA";display:inline-block;margin-right:8px;color:#e9ad55;font-weight:400}
+/* A programme being recorded, or set to be: a red dot after its title. */
+.gc.recm b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#d8443a;margin-left:10px;vertical-align:3px}
+.gc.rcd i em{font-style:normal;color:#a39d93;margin-left:18px}
+.gc.rcd.live i em{color:#d8443a}
 /* A programme to come with a reminder set: an amber dot after its title. */
 .gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
 .gc.live{background:#1a1814}
@@ -4408,6 +4412,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (s === 'playing') { player.failed = false; renderPmsg(); return renderBand(); }
     if (s === 'format') return renderBand();
     if (s === 'ended') {
+      // A recording in parts goes on with the next.
+      var pr = player.catchup.prog;
+      if (pr.rid && pr.part < pr.parts) {
+        pr.part++;
+        pr.url = '/api/iptv/recording?rid=' + encodeURIComponent(pr.rid) + '&part=' + pr.part;
+        return startCatchup(0);
+      }
       player.catchup.resume = 0;
       renderPmsg(t('home.tv.archiveEnded', 'The programme has ended'), t('home.tv.archiveAgain', 'OK plays it again. Back goes to the guide.'));
       player.failed = true;
@@ -4418,7 +4429,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (tvStream.catchup) player.catchup.resume = iptvPlayer.catchupPosition();
     stopTvStream();
     player.failed = true;
-    renderPmsg(t('home.tv.archiveFailed', 'This programme isn’t playing from the archive'),
+    renderPmsg(player.catchup.prog.rid ? t('home.tv.recFailed', 'This recording isn’t playing') : t('home.tv.archiveFailed', 'This programme isn’t playing from the archive'),
       hasAccount ? t('home.tv.tryAgain', 'OK tries again. If someone else is watching on this account, it may allow only one stream.') : t('home.tv.tryAgainPlain', 'OK tries again.'));
     showBand(true);
   }
@@ -4444,7 +4455,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('bdGlyph').innerHTML = glyphHtml(it);
     wireGlyphs($('bdGlyph'));
     $('bdName').textContent = it.name;
-    $('bdNow').innerHTML = '<b>' + esc(t('home.tv.archive', 'Archive')) + '</b><span class="t">' +
+    $('bdNow').innerHTML = '<b>' + esc(p.rid ? t('home.tv.recorded', 'Recording') : t('home.tv.archive', 'Archive')) + '</b><span class="t">' +
       esc(t('home.tv.span', '{from} to {to}', { from: (day ? day + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })) + '</span>' + esc(p.title);
     $('bdNext').innerHTML = (tvStream.paused ? '<b>' + esc(t('home.tv.paused', 'Paused')) + '</b>' : '') +
       '<span class="t">' + esc(playClock(at) + ' / ' + playClock(len)) + '</span>';
@@ -4578,6 +4589,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (tvLineup && all.some(function (it) { return it.fav; }) && all.some(function (it) { return !it.fav; })) groups.push('*');
     groups = groups.concat(ownListKeys());
     all.forEach(function (it) { if (groups.indexOf(sectionOf(it)) === -1) groups.push(sectionOf(it)); });
+    // Last: what is recorded, or set to be.
+    if (recs.length) groups.push(REC_TAB);
     return groups;
   }
 
@@ -4609,6 +4622,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Read afresh each time it opens: the server refreshes the guide meanwhile.
     if (!keepRead) clearGuideCache();
     loadReminders();
+    loadRecordings();
     stageClass();
     renderGuide();
   }
@@ -4619,6 +4633,138 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    */
   var reminders = {};
   function reminderKey(it, p) { return it.id + '@' + p.start; }
+
+  /*
+   * Recordings (lib/iptv-recordings): the Yellow menu's first row records
+   * the programme in focus to a USB stick, one on now from now. They are the
+   * guide's last tab, where OK plays one and Yellow, twice, removes it.
+   */
+  var REC_TAB = 'R';
+  var recs = [], recFocus = 0, recArmed = '';
+  function onRecTab() { return guide.groups[guide.group] === REC_TAB; }
+  function loadRecordings() {
+    getJson('/api/iptv/recordings', function (r) {
+      if (!r || !r.ok) return;
+      setRecordings(r.recordings);
+    });
+  }
+  var recTimer = null;
+  function setRecordings(list) {
+    // The newest first.
+    recs = (list || []).slice().sort(function (a, b) { return b.start - a.start; });
+    if (guide.open) guideRegroup();
+    // One being recorded grows: its size and state are read again while its tab shows.
+    clearTimeout(recTimer);
+    if (guide.open && onRecTab() && recs.some(function (r) { return r.state === 'recording' || r.state === 'scheduled'; })) {
+      recTimer = setTimeout(function () { if (guide.open && onRecTab()) loadRecordings(); }, 5000);
+    }
+  }
+  // The recording of a programme, made or to be made: by its channel and overlapping hours.
+  function recordingOf(it, p) {
+    if (!it || !p) return null;
+    for (var i = 0; i < recs.length; i++) {
+      var r = recs[i];
+      if (r.id === it.id && (r.state === 'scheduled' || r.state === 'recording') && r.start < p.end && p.start < r.end) return r;
+    }
+    return null;
+  }
+  function recordRefusal(no) {
+    var e = no && no.error;
+    return e === 'format' ? t('home.tv.recFormat', 'This channel has no MPEG-TS stream to record')
+      : e === 'no-stick' ? t('home.tv.recNoStick', 'No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free')
+      : e === 'overlap' ? t('home.tv.recOverlap', 'It overlaps another recording: {title}', { title: no.title || '' })
+      : e === 'long' ? t('home.tv.recLong', 'Longer than eight hours')
+      : e === 'full' ? t('home.tv.recFull', 'There can be {n} recordings at most', { n: no.max })
+      : t('home.tv.saveFailed', 'That didn\u2019t save');
+  }
+  function toggleRecording(it, p) {
+    var had = recordingOf(it, p);
+    var body = had ? { action: had.state === 'recording' ? 'stop' : 'remove', rid: had.rid }
+      : { id: it.id, start: p.start, end: p.end, title: p.title };
+    postJson('/api/iptv/record', body, function (r, status, no) {
+      if (!r || !r.ok) return toast(p.title, recordRefusal(no));
+      setRecordings(r.recordings);
+      toast(p.title, had ? (had.state === 'recording' ? t('home.tv.recStopped', 'Recording stopped: what was recorded is kept') : t('home.tv.recOff', 'It will not be recorded'))
+        : p.start <= Date.now() ? t('home.tv.recNow', 'Recording to the USB stick, to the programme\u2019s end') : t('home.tv.recSet', 'It will be recorded to the USB stick'));
+      if (lmenu.open) renderListMenu();
+    });
+  }
+
+  function recSize(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB'; }
+  function recState(r) {
+    return r.state === 'recording' ? t('home.tv.recStateOn', 'Recording now')
+      : r.state === 'scheduled' ? t('home.tv.recStateSet', 'To be recorded')
+      : r.state === 'done' ? t('home.tv.recStateDone', 'Recorded')
+      : r.state === 'cut' ? t('home.tv.recStateCut', 'Recorded in part')
+      : r.error === 'missed' ? t('home.tv.recStateMissed', 'Missed: the TV was off') : t('home.tv.recStateFailed', 'Not recorded');
+  }
+  function recWhen(r) {
+    var day = guideDay(r.start);
+    return (day ? day + ' ' : '') + hm(new Date(r.start)) + ' \u2013 ' + hm(new Date(r.end));
+  }
+
+  function renderRecordings() {
+    $('gTimes').innerHTML = '';
+    $('gNow').style.display = 'none';
+    recFocus = Math.max(0, Math.min(recFocus, recs.length - 1));
+    var shown = guideRowsShown(), top = Math.max(0, Math.min(recFocus - Math.floor(shown / 2), recs.length - shown)), html = '';
+    recs.slice(top, top + shown).forEach(function (r, n) {
+      var i = top + n, focus = i === recFocus && !guide.tabs;
+      html += '<div class="gr' + (focus ? ' focus' : '') + '" data-rec="' + i + '"><div class="gch"><span class="gnm">' + esc(r.channel) + '</span></div><div class="lane">' +
+        '<div class="gc rcd' + (r.state === 'recording' ? ' live' : r.state === 'failed' ? ' past' : '') + (focus ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px">' +
+        '<b>' + esc(r.title) + '</b><i>' + esc(recWhen(r)) + '<em>' + esc(recState(r)) + '</em>' + (r.bytes ? '<em>' + esc(recSize(r.bytes)) + '</em>' : '') + '</i></div></div></div>';
+    });
+    $('gBody').innerHTML = html;
+    renderNow();
+    followPreview();
+  }
+
+  function renderRecStrip() {
+    var r = guide.tabs ? null : recs[recFocus];
+    $('source').className = '';
+    $('srcKind').textContent = !r ? t('home.tv.recordings', 'Recordings')
+      : recArmed === r.rid ? t('home.tv.recRemoveSure', 'Yellow again removes it from the USB stick')
+      : r.bytes > 0 ? t('home.tv.recKind', 'OK plays it. Yellow removes it.') : t('home.tv.recKindNone', 'Yellow removes it.');
+    $('srcTitle').textContent = r ? r.title : t('home.tv.recordings', 'Recordings');
+    $('srcVia').textContent = r ? r.channel + ', ' + recWhen(r) : ' ';
+    $('srcDesc').textContent = r ? recState(r) + (r.bytes ? ', ' + recSize(r.bytes) : '') : '';
+  }
+
+  // A recording as the player takes it: the channel it was on, and its file's address.
+  function playRecording(r) {
+    var it = null, all = lineupItems();
+    for (var i = 0; i < all.length; i++) if (all[i].id === r.id) it = all[i];
+    if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'));
+    var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
+    guide.open = false;
+    stageClass();
+    openPlayer(it, { start: r.start, end: r.end, title: r.title, rid: r.rid, part: 1, parts: r.parts || 1,
+      url: '/api/iptv/recording?rid=' + encodeURIComponent(r.rid) + '&part=1' });
+    player.fromGuide = back;
+  }
+
+  function recKey(k) {
+    var r = recs[recFocus], armed = recArmed;
+    recArmed = '';
+    if (k === KEY.up) {
+      if (recFocus === 0) guide.tabs = true;
+      else recFocus--;
+    } else if (k === KEY.down) recFocus = Math.min(recs.length - 1, recFocus + 1);
+    else if (k === KEY.ok) {
+      if (r && r.bytes > 0) return playRecording(r);
+      return r ? toast(r.title, recState(r)) : null;
+    } else if (k === KEY.yellow && r) {
+      if (armed !== r.rid) { recArmed = r.rid; return renderGuide(); }
+      return postJson('/api/iptv/record', { action: 'remove', rid: r.rid }, function (res) {
+        if (!res || !res.ok) return toast(r.title, t('home.tv.saveFailed', 'That didn\u2019t save'));
+        toast(r.title, t('home.tv.recRemoved', 'Removed'));
+        setRecordings(res.recordings);
+      });
+    } else if (k === KEY.info) return closeGuide();
+    else return;
+    navTick();
+    renderGuide();
+  }
   function loadReminders() {
     getJson('/api/iptv/reminders', function (r) {
       if (!r || !r.ok) return;
@@ -4735,7 +4881,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var tabs = $('gTabs');
     tabs.className = guide.tabs ? 'focus' : '';
     tabs.innerHTML = guide.groups.map(function (g, i) {
-      return '<span data-gt="' + i + '"' + (i === guide.group ? ' class="on"' : '') + '>' + esc(i === 0 ? t('home.tv.guideAll', 'All') : g === '*' ? t('home.tv.guideFavourites', 'Favourites') : sectionName(g)) + '</span>';
+      return '<span data-gt="' + i + '"' + (i === guide.group ? ' class="on"' : '') + '>' + esc(i === 0 ? t('home.tv.guideAll', 'All') : g === '*' ? t('home.tv.guideFavourites', 'Favourites') : g === REC_TAB ? t('home.tv.recordings', 'Recordings') : sectionName(g)) + '</span>';
     }).join('');
     // A lineup of many sections runs past the edge: the chosen tab is kept in view.
     var onTab = tabs.children[guide.group];
@@ -4747,6 +4893,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var day = t0 === guide.start || new Date(t0).getHours() + new Date(t0).getMinutes() === 0 ? guideDay(t0) : '';
       times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
     }
+    if (onRecTab()) return renderRecordings();
     $('gTimes').innerHTML = times;
     var visible = guideRowsShown();
     if (guide.row < guide.top) guide.top = guide.row;
@@ -4758,7 +4905,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var progs = guideProgs(it), focus = focusRow ? guideFocus(it) : null, cells = '';
       progs.forEach(function (p) {
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
-        var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') + (p === focus ? ' focus' : '');
+        var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
+          (recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
         cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
           '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
       });
@@ -4781,6 +4929,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // The top strip names the programme in focus, its time and what it is about.
   function renderGuideStrip() {
+    if (onRecTab()) return renderRecStrip();
     var it = guide.list[guide.row], p = it && !guide.tabs ? guideFocus(it) : null;
     $('source').className = it ? '' : 'none';
     $('srcKind').textContent = p && p.start <= Date.now() && Date.now() < p.end ? t('home.tv.onNow', 'On now')
@@ -4845,6 +4994,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     guide.list = guideTabList(guide.groups[i]);
     guide.row = 0;
     guide.top = 0;
+    if (onRecTab()) loadRecordings();
   }
 
   // The tab under the pointer, if it is on the tabs.
@@ -4860,12 +5010,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (k === KEY.back) return closeGuide();
     var placed = guidePlace();
     if (k === KEY.chUp || k === KEY.chDown) {
-      if (!guide.list.length) return;
+      if (!guide.list.length || onRecTab()) return;
       guidePage(k === KEY.chUp ? -1 : 1);
       if (guidePlace() !== placed) navTick();
       return renderGuide();
     }
     var it = guide.list[guide.row];
+    if (onRecTab() && !guide.tabs) return recKey(k);
     if (guide.tabs) {
       if (k === KEY.left || k === KEY.right) {
         guideSetGroup((guide.group + (k === KEY.left ? -1 : 1) + guide.groups.length) % guide.groups.length);
@@ -4877,7 +5028,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (guide.row === 0) guide.tabs = true;
       else guide.row--;
     } else if (k === KEY.down) guide.row = Math.min(guide.list.length - 1, guide.row + 1);
-    else if (k === KEY.yellow) return openListMenu(it);
+    else if (k === KEY.yellow) return openListMenu(it, it ? guideFocus(it) : null);
     else if (k === KEY.blue) {
       // Search: Internet TV's channels and the guide's programmes.
       closeGuide();
@@ -4929,6 +5080,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!it) return;
     openGuide(it.id, Date.now() - guide.loadedAt < GUIDE_KEEP_MS);
     if (!guide.open) return;
+    // From a recording: its tab again.
+    if (back.group === REC_TAB && guide.groups.indexOf(REC_TAB) !== -1) {
+      guideSetGroup(guide.groups.indexOf(REC_TAB));
+      return renderGuide();
+    }
     var g = guide.groups.indexOf(back.group), list = g === -1 ? null : guideTabList(back.group);
     var row = list ? indexIn(list, it.id) : -1;
     if (row !== -1) {
@@ -4985,12 +5141,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * it out; the last row makes a new list, named on the TV's keyboard.
    * Lists show as tabs in the guide and pages of the player's channel list.
    */
-  var lmenu = { open: false, it: null, row: 0, typing: false, busy: false };
+  // prog: the programme in focus, which the first row records if it has not ended.
+  var lmenu = { open: false, it: null, prog: null, row: 0, typing: false, busy: false };
 
-  function openListMenu(it) {
+  function openListMenu(it, prog) {
     if (!it || !tvLineup) return;
     lmenu.open = true;
     lmenu.it = it;
+    lmenu.prog = prog && prog.end > Date.now() ? prog : null;
     lmenu.row = 0;
     lmenu.typing = false;
     renderListMenu();
@@ -5004,16 +5162,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (guide.open) renderGuide();
   }
 
-  // Rows: the lists, New list, then Locked with the PIN.
+  // Rows: Record (a programme on now or to come), the lists, New list, then Locked with the PIN.
+  function listMenuRows() {
+    var it = lmenu.it, rows = [];
+    if (lmenu.prog) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }) });
+    tvLineup.lists.forEach(function (l) { rows.push({ kind: 'list', list: l, on: l.ids.indexOf(it.id) !== -1, label: l.name }); });
+    rows.push({ kind: 'new', add: true, label: t('home.tv.listNew', 'New list\u2026') });
+    rows.push({ kind: 'lock', on: !!it.locked, label: t('home.tv.lockRow', 'Locked with the PIN') });
+    return rows;
+  }
   function renderListMenu() {
-    var it = lmenu.it, lists = tvLineup.lists;
-    lmenu.row = Math.max(0, Math.min(lmenu.row, lists.length + 1));
-    $('lmTitle').textContent = it.name;
-    var foc = function (i) { return i === lmenu.row && !lmenu.typing ? ' focus' : ''; };
-    $('lmItems').innerHTML = lists.map(function (l, i) {
-      return '<div class="lm' + (l.ids.indexOf(it.id) !== -1 ? ' in' : '') + foc(i) + '" data-lm="' + i + '">' + esc(l.name) + '</div>';
-    }).join('') + '<div class="lm add' + foc(lists.length) + '" data-lm="' + lists.length + '">' + esc(t('home.tv.listNew', 'New list\u2026')) + '</div>' +
-      '<div class="lm' + (it.locked ? ' in' : '') + foc(lists.length + 1) + '" data-lm="' + (lists.length + 1) + '">' + esc(t('home.tv.lockRow', 'Locked with the PIN')) + '</div>';
+    var rows = listMenuRows();
+    lmenu.row = Math.max(0, Math.min(lmenu.row, rows.length - 1));
+    $('lmTitle').textContent = lmenu.it.name;
+    $('lmItems').innerHTML = rows.map(function (r, i) {
+      return '<div class="lm' + (r.on ? ' in' : '') + (r.add ? ' add' : '') + (i === lmenu.row && !lmenu.typing ? ' focus' : '') + '" data-lm="' + i + '">' + esc(r.label) + '</div>';
+    }).join('');
     $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
   }
 
@@ -5183,7 +5347,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (!name) return true;
         lmenu.typing = false;
         $('lmName').blur();
-        lmenu.row = tvLineup.lists.length;
         setInList(null, name, true);
         renderListMenu();
         return true;
@@ -5191,16 +5354,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // The keyboard has the rest.
       return false;
     }
-    var lists = tvLineup.lists;
+    var rows = listMenuRows(), row = rows[lmenu.row];
     if (k === KEY.back || k === KEY.yellow) { closeListMenu(); return true; }
     if (k === KEY.up) lmenu.row = Math.max(0, lmenu.row - 1);
-    else if (k === KEY.down) lmenu.row = Math.min(lists.length + 1, lmenu.row + 1);
+    else if (k === KEY.down) lmenu.row = Math.min(rows.length - 1, lmenu.row + 1);
     else if (k === KEY.ok) {
-      if (lmenu.row === lists.length + 1) { toggleLock(lmenu.it); return true; }
-      if (lmenu.row < lists.length) {
-        var l = lists[lmenu.row];
-        setInList(l, '', l.ids.indexOf(lmenu.it.id) === -1);
-      } else {
+      if (!row) return true;
+      if (row.kind === 'record') toggleRecording(lmenu.it, lmenu.prog);
+      else if (row.kind === 'lock') toggleLock(lmenu.it);
+      else if (row.kind === 'list') setInList(row.list, '', !row.on);
+      else {
         lmenu.typing = true;
         $('lmName').value = '';
         renderListMenu();

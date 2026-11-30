@@ -683,6 +683,14 @@ once, one already started or malformed refused, kept 0600 over a restart,
 said once a minute before the start, and one whose programme ended unseen
 dropped unsaid.
 
+`test-iptv-recordings.js` runs recordings with the real worker and curl
+against a local provider and a folder for a stick: a programme on now written
+at once, through a dropped download, one at a time; an ended programme, a
+channel without MPEG-TS and a missing stick refused; a second part at the
+size limit; a recording cut by the server stopping kept; one to come started
+half a minute early and a missed one marked; and removing one deleting its
+files. It is skipped where there is no curl.
+
 `test-iptv-lineup.js` checks the lineup's rules alone: a version 1 selection
 becoming one section of favourites, numbering through sections with a start
 number already passed moved on, a channel in two sections counted once, a
@@ -714,6 +722,11 @@ finished HLS playlist of a six-minute recording with a clock, made by ffmpeg
 at start, for a start given in the panel's own time (an hour ahead of UTC)
 within the days kept, and 404 otherwise. `/admin/state` lists the last
 archive requests as `archive`, with the start each was read as.
+
+`/live/u/p/<id>.ts` is the same channel as one MPEG-TS stream, for Home's
+own player and for recordings. The emulator has a folder standing in for a
+USB stick (`iptv.usbRoot` and `iptv.mountsFile` in its config), so pausing
+live TV and recordings can be tried in it.
 
 `--groups` adds that many country groups (*DE | Sport*, *FR | News* and so
 on), as a subscription of hundreds of groups lists them, for the channel

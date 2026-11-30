@@ -1048,11 +1048,13 @@
       tvStream.everPlayed = false;
       tvStream.account = false;
       tvStream.switchable = false;
-      var base = Math.max(0, Math.floor((offset || 0) / 60) * 60);
-      tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base };
+      // A recording (prog.url, a file on the stick) always opens at its start.
+      var base = prog.url ? 0 : Math.max(0, Math.floor((offset || 0) / 60) * 60);
+      tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base, url: prog.url || '' };
       lease(true);
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
-      deps.getJson('/api/iptv/catchup?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) +
+      var ask = prog.url ? function (url, cb) { cb({ ok: true, url: prog.url, format: 'ts' }); } : deps.getJson;
+      ask('/api/iptv/catchup?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) +
         '&start=' + (prog.start + base * 1000) + '&end=' + prog.end, function (r) {
         if (gen !== tvStream.gen) return;
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
@@ -1080,7 +1082,7 @@
           if (gen !== tvStream.gen) return;
           var cu = tvStream.catchup, code = v.error ? v.error.code : 0;
           // A seek the player could not make: the archive opened again from there instead, once.
-          if (cu && typeof cu.seeking === 'number' && !reopened) {
+          if (cu && !cu.url && typeof cu.seeking === 'number' && !reopened) {
             streamEvent('catchup-reopen', { code: code, at: cu.seeking });
             return playCatchup(it, cu, cu.seeking, tvStream.onState, true);
           }
@@ -1120,6 +1122,8 @@
           return;
         } catch (e) { cu.seeking = null; }
       }
+      // A recording is one file: where the player cannot seek in it, it plays on.
+      if (cu.url) return;
       playCatchup(tvStream.item, cu, to, tvStream.onState);
     }
 
