@@ -1253,6 +1253,7 @@
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Lukittu: se kysyy PIN-koodia"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "Ei enää lukittu"},
  "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "Glasshouse Home kysyy PIN-koodia ennen lukitun kanavan toistoa ja ennen lukituksen muuttamista. Lukittuja kanavia: {n}."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "Glasshouse Home kysyy PIN-koodia ennen lukitun kanavan toistoa ja ennen lukituksen muuttamista. Yksi kanava on lukittu."},
  "home.tv.pinNoneDesc": {"from": "Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "Keltainen kanavan kohdalla Glasshouse Homen oppaassa lukitsee sen: TV kysyy silloin siellä valittua PIN-koodia ennen toistoa."},
  "home.tv.pinTitle": {"from": "PIN lock", "text": "PIN-lukitus"},
  "home.tv.pinClear": {"from": "Clear the PIN", "text": "Poista PIN-koodi"},

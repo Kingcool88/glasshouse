@@ -1035,8 +1035,9 @@
      * in the TV's own player, which seeks in an HLS archive itself. The
      * address starts on a whole minute. onState hears 'playing', 'format',
      * 'ended' and 'failed': an archive is not reconnected, OK plays it again.
+     * reopened: opened again after a seek failed, which is not done twice.
      */
-    function playCatchup(it, prog, offset, onState) {
+    function playCatchup(it, prog, offset, onState, reopened) {
       stopTvStream();
       var gen = tvStream.gen;
       tvStream.item = it;
@@ -1074,10 +1075,17 @@
           tvStream.playing = false;
           say('ended');
         };
+        v.onseeked = function () { if (gen === tvStream.gen && tvStream.catchup) tvStream.catchup.seeking = null; };
         v.onerror = function () {
           if (gen !== tvStream.gen) return;
+          var cu = tvStream.catchup, code = v.error ? v.error.code : 0;
+          // A seek the player could not make: the archive opened again from there instead, once.
+          if (cu && typeof cu.seeking === 'number' && !reopened) {
+            streamEvent('catchup-reopen', { code: code, at: cu.seeking });
+            return playCatchup(it, cu, cu.seeking, tvStream.onState, true);
+          }
           tvStream.playing = false;
-          streamEvent('catchup-failed', { code: v.error ? v.error.code : 0 });
+          streamEvent('catchup-failed', { code: code });
           say('failed');
         };
         deps.wallVideoYield();
@@ -1106,7 +1114,11 @@
       to = Math.max(0, Math.min(to, (cu.end - cu.start) / 1000 - 5));
       var rel = to - cu.base, d = v ? v.duration : NaN;
       if (isFinite(d) && d > 0 && rel >= 0 && rel < d - 1) {
-        try { v.currentTime = rel; return; } catch (e) {}
+        try {
+          cu.seeking = to;
+          v.currentTime = rel;
+          return;
+        } catch (e) { cu.seeking = null; }
       }
       playCatchup(tvStream.item, cu, to, tvStream.onState);
     }

@@ -131,8 +131,9 @@ function homeTvPauseHtml() {
 function homeTvPinHtml() {
   const p = homeTvPin;
   if (!p || !p.ok) return '';
-  const desc = p.set
-    ? t('home.tv.pinSetDesc', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.', { n: p.locked })
+  const desc = p.set && p.locked === 1
+    ? t('home.tv.pinSetDescOne', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.')
+    : p.set ? t('home.tv.pinSetDesc', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.', { n: p.locked })
     : t('home.tv.pinNoneDesc', 'Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.');
   return `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pinTitle', 'PIN lock'))}</div>

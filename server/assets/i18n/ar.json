@@ -2699,6 +2699,7 @@
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "مقفلة: تطلب رمز PIN"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "لم تعد مقفلة"},
  "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "يطلب Glasshouse Home رمز PIN قبل تشغيل قناة مقفلة وقبل تغيير القفل. عدد القنوات المقفلة: {n}."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "يطلب Glasshouse Home رمز PIN قبل تشغيل قناة مقفلة وقبل تغيير القفل. قناة واحدة مقفلة."},
  "home.tv.pinNoneDesc": {"from": "Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "الأصفر على قناة في دليل Glasshouse Home يقفلها: يطلب التلفزيون بعدها رمز PIN المختار هناك قبل تشغيلها."},
  "home.tv.pinTitle": {"from": "PIN lock", "text": "قفل برمز PIN"},
  "home.tv.pinClear": {"from": "Clear the PIN", "text": "مسح رمز PIN"},

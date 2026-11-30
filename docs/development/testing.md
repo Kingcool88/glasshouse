@@ -708,6 +708,13 @@ node scripts/fake-iptv.js --port 8091 --channels 100000 --guide-channels 16000 -
 node scripts/fake-iptv.js --port 8095 --channels 20000 --groups 120 --no-video
 ```
 
+Every third Xtream channel keeps an archive of two days: its guide (XMLTV and
+`get_simple_data_table`) lists those days, and `/timeshift/...` answers a
+finished HLS playlist of a six-minute recording with a clock, made by ffmpeg
+at start, for a start given in the panel's own time (an hour ahead of UTC)
+within the days kept, and 404 otherwise. `/admin/state` lists the last
+archive requests as `archive`, with the start each was read as.
+
 `--groups` adds that many country groups (*DE | Sport*, *FR | News* and so
 on), as a subscription of hundreds of groups lists them, for the channel
 manager.

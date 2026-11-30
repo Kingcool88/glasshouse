@@ -2698,6 +2698,7 @@
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Zárolva: bekéri a PIN-kódot"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "Már nincs zárolva"},
  "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "A Glasshouse Home bekéri a PIN-kódot zárolt csatorna lejátszása és a zár módosítása előtt. {n} csatorna zárolt."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "A Glasshouse Home bekéri a PIN-kódot zárolt csatorna lejátszása és a zár módosítása előtt. Egy csatorna zárolt."},
  "home.tv.pinNoneDesc": {"from": "Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "A sárga gomb egy csatornán a Glasshouse Home műsorújságjában zárolja: a TV ezután az ott választott PIN-kódot kéri lejátszás előtt."},
  "home.tv.pinTitle": {"from": "PIN lock", "text": "PIN-zár"},
  "home.tv.pinClear": {"from": "Clear the PIN", "text": "PIN-kód törlése"},

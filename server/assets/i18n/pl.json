@@ -2719,6 +2719,7 @@
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Zablokowany: pyta o kod PIN"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "Już nie jest zablokowany"},
  "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "Glasshouse Home pyta o kod PIN przed odtworzeniem zablokowanego kanału i przed zmianą blokady. Zablokowane kanały: {n}."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "Glasshouse Home pyta o kod PIN przed odtworzeniem zablokowanego kanału i przed zmianą blokady. Jeden kanał jest zablokowany."},
  "home.tv.pinNoneDesc": {"from": "Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "Żółty na kanale w przewodniku Glasshouse Home blokuje go: telewizor pyta wtedy o wybrany tam kod PIN przed odtworzeniem."},
  "home.tv.pinTitle": {"from": "PIN lock", "text": "Blokada kodem PIN"},
  "home.tv.pinClear": {"from": "Clear the PIN", "text": "Usuń kod PIN"},

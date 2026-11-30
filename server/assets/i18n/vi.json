@@ -1020,6 +1020,7 @@
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Đã khóa: sẽ hỏi mã PIN"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "Không còn khóa"},
  "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "Glasshouse Home hỏi mã PIN trước khi phát kênh bị khóa và trước khi đổi khóa. Có {n} kênh bị khóa."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "Glasshouse Home hỏi mã PIN trước khi phát kênh bị khóa và trước khi đổi khóa. Có một kênh bị khóa."},
  "home.tv.pinNoneDesc": {"from": "Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "Phím vàng trên một kênh trong lịch phát sóng của Glasshouse Home sẽ khóa kênh: TV sẽ hỏi mã PIN chọn tại đó trước khi phát."},
  "home.tv.pinTitle": {"from": "PIN lock", "text": "Khóa bằng mã PIN"},
  "home.tv.pinClear": {"from": "Clear the PIN", "text": "Xóa mã PIN"},

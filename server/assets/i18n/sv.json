@@ -1020,6 +1020,7 @@
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Låst: den frågar efter PIN-koden"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "Inte längre låst"},
  "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "Glasshouse Home frågar efter PIN-koden innan en låst kanal spelas och innan ett lås ändras. {n} kanaler är låsta."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "Glasshouse Home frågar efter PIN-koden innan en låst kanal spelas och innan ett lås ändras. En kanal är låst."},
  "home.tv.pinNoneDesc": {"from": "Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "Gul knapp på en kanal i Glasshouse Homes tablå kan låsa den: TV:n frågar då efter en PIN-kod, vald där, innan den spelas."},
  "home.tv.pinTitle": {"from": "PIN lock", "text": "PIN-lås"},
  "home.tv.pinClear": {"from": "Clear the PIN", "text": "Ta bort PIN-koden"},

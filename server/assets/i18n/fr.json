@@ -901,6 +901,7 @@
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Verrouillée : elle demande le code PIN"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "Plus verrouillée"},
  "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "Glasshouse Home demande le code PIN avant de lire une chaîne verrouillée et avant de modifier un verrou. {n} chaînes sont verrouillées."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "Glasshouse Home demande le code PIN avant de lire une chaîne verrouillée et avant de modifier un verrou. Une chaîne est verrouillée."},
  "home.tv.pinNoneDesc": {"from": "Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "Jaune sur une chaîne dans le guide de Glasshouse Home la verrouille : la TV demande alors un code PIN, choisi là, avant de la lire."},
  "home.tv.pinTitle": {"from": "PIN lock", "text": "Verrou par code PIN"},
  "home.tv.pinClear": {"from": "Clear the PIN", "text": "Effacer le code PIN"},
