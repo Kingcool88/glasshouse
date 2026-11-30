@@ -298,8 +298,9 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   time, so it follows the provider; a pick section lists channels by key, in
   the owner's order. Channels are numbered through the sections, a section
   starting at its own number where it has one; a channel in two sections is
-  in the first. Favourites (60, Home's row), renames and hidden groups are
-  kept beside them. The selection's generation moves only when which channels
+  in the first. Favourites (60, Home's row), renames, hidden groups and the
+  owner's lists (`lists`: 20 of 300 channels, a channel in any number, shown
+  only while the lineup carries it) are kept beside them. The selection's generation moves only when which channels
   are carried does, so a star, rename or new number reaches Home without the
   select job running. At most 2,000 channels, 1,000 from a group, 100
   sections. An edit can name many channels, groups or sections at once (a

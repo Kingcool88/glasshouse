@@ -685,7 +685,9 @@ the 2,000 cap, moved keys followed, malformed entries dropped, several
 groups added or sections removed in one edit, stars for many stopping at a
 full row, channels moved out of a group into a new section and added into
 one, sections and single channels taken out in one edit, and a refused
-edit leaving the selection as it was.
+edit leaving the selection as it was. The owner's lists hold a channel in
+several, only from the lineup, through a restart, a moved key and a removed
+playlist, with an empty list going and no number moving.
 
 `scripts/fake-iptv.js` is a provider to drive Internet TV by hand or in the
 emulator (it is not deployed). It serves an M3U and an Xtream panel with

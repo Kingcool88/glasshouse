@@ -1080,7 +1080,8 @@ function lineupDoc() {
       return out;
     }),
     channels: lu.channels.map(itemOf),
-    favourites: lu.favourites.map(function (c) { return c.id; })
+    favourites: lu.favourites.map(function (c) { return c.id; }),
+    lists: lu.lists
   };
 }
 
@@ -1412,7 +1413,7 @@ function setLineup(body, cb) {
     changed();
   }
   var lu = getLineup();
-  cb({ ok: true, section: r.section || null, full: !!r.full, starred: r.starred, lineup: lu.channels.length, favourites: lu.favourites.length,
+  cb({ ok: true, section: r.section || null, list: r.list || null, full: !!r.full, starred: r.starred, lineup: lu.channels.length, favourites: lu.favourites.length,
     revision: lineupRevision, undo: undoStack.length });
 }
 
