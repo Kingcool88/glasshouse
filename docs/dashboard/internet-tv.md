@@ -87,7 +87,7 @@ When opening a channel from the Internet TV row or live preview, playback opens 
 * **Remote navigation:**
     * **OK:** Shows the programme band at the bottom, and hides it again.
     * **Left:** Opens the channel list, seven channels of one section running down the left side of the screen with the focus on the middle one. The programme band is hidden while the list is open. **Up** / **Down** scroll the list under the focus, which moves only when the list reaches the first or last channel. **OK** tunes the focused channel, **Right** or **Back** closes the list, and **CH+** / **CH−** switch sections.
-    * **Up / Down / CH+ / CH−:** Steps through channels across the entire lineup (with the channel list open, CH+ and CH− switch sections).
+    * **Up / Down / CH+ / CH−:** Steps through the channels of the group the channel was picked from: the section or list chosen in the channel list or the guide, or the favourites when it was opened from Home's row. The band's "3 of 12" counts within that group. A channel reached by its number, the search or Sport now is outside it, and the keys then step through the entire lineup. With the channel list open, CH+ and CH− switch sections.
     * **Number keys:** Directly jumps to a channel by its lineup number.
     * **Info:** Displays the programme banner showing what is on now and next (also appears automatically for 5 seconds on each channel change).
     * **Yellow button:** Switches between **HLS** and **MPEG-TS** stream formats for provider accounts. The TV remembers the selected stream format for each channel.
@@ -98,6 +98,17 @@ When opening a channel from the Internet TV row or live preview, playback opens 
 * **Preview in the tile:** With **Preview in the tile** enabled under Live preview settings, channels play directly inside their Home tile. Pressing **OK** smoothly expands the video to full screen, and pressing **Back** returns it to the tile without opening a new stream.
 
 ![The Internet TV row on a C2 in the Alternative View: BBC One previewing in its tile, then BBC Two, ITV1, STV, BBC Alba, BBC Four and BBC Scotland with their logos, what is on now and next, and the guide at the end](../screenshots/iptv-preview-in-tile.jpg)
+
+## Sport now
+
+Many providers of sport give each event a channel of its own and name the channel after it, with its start: "18:00 Nashville - Ottawa | NHL 11/30", "Mosconi Cup @ Nov 30 7:00 PM", "LIVE | CAGLIARI - MILAN | Mon 30 Nov 20:35 CET". Glasshouse Home reads those names from the channels of your lineup, so add the provider's event groups to it under [Choosing channels](#choosing-channels), and lists the day's events in a **Sport now** row above Internet TV's: those on now first, then those starting before 06:00 the next morning. Nothing is fetched for it, and the row is there only while there are events.
+
+* **OK** on an event that is on opens its channel. On one still to come it sets a [reminder](#electronic-programme-guide-epg), marked with a dot, and takes it off again; from ten minutes before the start it opens the channel.
+* While a channel plays, or in the guide, **OK held** has **Sport now…** in its menu: the same list, to go to another event without leaving the player.
+* A name tells no end, so an event counts as on for three hours from its start. A time with no zone in the name is read as the TV's own. The same event on several channels is listed once, on the first of them in the lineup.
+* The names are as fresh as the playlist, which is read once a night: an event the provider adds during the day shows after **Update** on the dashboard.
+
+The row can be moved or hidden with the others under [Rows & tiles](home.md#rows-tiles).
 
 ## Electronic Programme Guide (EPG)
 
