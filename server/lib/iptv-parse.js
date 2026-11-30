@@ -297,8 +297,37 @@ function xtreamAccount(doc) {
     maxConnections: parseInt(u.max_connections, 10) || null,
     activeConnections: parseInt(u.active_cons, 10) || 0,
     trial: String(u.is_trial) === '1',
-    formats: formats.map(String).filter(function (f) { return /^(m3u8|ts|rtmp)$/.test(f); })
+    formats: formats.map(String).filter(function (f) { return /^(m3u8|ts|rtmp)$/.test(f); }),
+    utcOffset: xtreamUtcOffset(doc.server_info)
   };
+}
+
+/*
+ * The panel's clock against UTC, in minutes, from its own time and timestamp:
+ * an archive address names its start in the panel's local time. null when
+ * the panel does not say. Rounded to the quarter hour, as time zones are.
+ */
+function xtreamUtcOffset(si) {
+  if (!si || typeof si !== 'object') return null;
+  var ts = parseInt(si.timestamp_now, 10);
+  var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)(?::(\d\d))?$/.exec(String(si.time_now || ''));
+  if (!(ts > 0) || !m) return null;
+  var local = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  var off = Math.round((local - ts * 1000) / 900000) * 15;
+  return Math.abs(off) <= 14 * 60 ? off : null;
+}
+
+/*
+ * A programme from a channel's archive (catch-up), as an Xtream panel serves
+ * it: /timeshift/user/pass/minutes/YYYY-MM-DD:HH-MM/stream.ext, the start in
+ * the panel's local time. Minutes are the address's smallest step.
+ */
+function xtreamArchiveUrl(server, user, pass, streamId, startMs, minutes, utcOffset, ext) {
+  var d = new Date(startMs + (utcOffset || 0) * 60000);
+  var two = function (n) { return (n < 10 ? '0' : '') + n; };
+  var at = d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) + ':' + two(d.getUTCHours()) + '-' + two(d.getUTCMinutes());
+  return String(server).replace(/\/+$/, '') + '/timeshift/' + encodeURIComponent(user) + '/' + encodeURIComponent(pass) + '/' +
+    Math.max(1, Math.ceil(minutes)) + '/' + at + '/' + streamId + '.' + (ext === 'ts' ? 'ts' : 'm3u8');
 }
 
 // The output a <video> can take: HLS where the panel allows it.
@@ -596,6 +625,8 @@ module.exports = {
   XmltvReader: XmltvReader,
   xtreamAccount: xtreamAccount,
   xtreamExtension: xtreamExtension,
+  xtreamUtcOffset: xtreamUtcOffset,
+  xtreamArchiveUrl: xtreamArchiveUrl,
   maybeBase64: maybeBase64,
   unescapeXml: unescapeXml,
   xmltvTime: xmltvTime,

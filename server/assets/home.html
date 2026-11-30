@@ -728,6 +728,10 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
   -webkit-transition:background-color .12s,outline-color .12s;transition:background-color .12s,outline-color .12s}
 .gc.past{background:#080807}
 .gc.past b{color:#6b665e}
+/* A programme gone by that the archive still has: OK plays it. */
+.gc.arch{background:#0f0e0c}
+.gc.arch b{color:#a39d93}
+.gc.arch b:before{content:"\21BA";display:inline-block;margin-right:8px;color:#e9ad55;font-weight:400}
 .gc.live{background:#1a1814}
 .gc.focus{background:rgba(20,19,16,.86);outline-color:#ece7df}
 .gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
@@ -3671,7 +3675,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, listTimer: null, group: 0, groups: [], lcol: 0,
     digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
     // Opened from the guide: where it was, for Back to put it back (guideReturn).
-    fromGuide: null };
+    fromGuide: null,
+    // catchup: a programme from the archive, { prog, target, timer, tick }; target: where left and right are heading, in seconds.
+    catchup: null };
   var BAND_MS = 5000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
   var zapTimer = null;
 
@@ -3713,9 +3719,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   function sectionOf(it) { return tvLineup && it.sid ? it.sid : it.group || ''; }
 
-  function openPlayer(it) {
+  // prog: a programme from the channel's archive to play, rather than the channel live.
+  function openPlayer(it, prog) {
     player.fromGuide = null;
-    var adopt = tilePreview.target && tilePreview.target.tv && tilePreview.target.item.id === it.id && tilePreview.playing && !tilePreview.blank &&
+    endCatchup();
+    if (prog) player.catchup = { prog: prog, target: null, timer: null, tick: null, resume: 0 };
+    var adopt = !prog && tilePreview.target && tilePreview.target.tv && tilePreview.target.item.id === it.id && tilePreview.playing && !tilePreview.blank &&
       // An MPEG-TS preview opens again full screen when live TV may pause: from the recording, which can.
       !(data && data.iptvStatus && data.iptvStatus.timeshift && tvStream.format === 'MPEG-TS' && !tvStream.timeshift);
     var pv = $('preview'), from = null;
@@ -3781,6 +3790,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function playerChannel() { return player.items[player.idx]; }
 
   function startPlayerStream() {
+    if (player.catchup) return startCatchup(0);
     var it = playerChannel();
     player.failed = false;
     renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
@@ -3789,6 +3799,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function playerState(s) {
     if (!player.open) return;
+    if (player.catchup) return catchupState(s);
     if (s !== 'format') endAskLive();
     if (s === 'playing') { player.failed = false; renderPmsg(); renderBand(); }
     else if (s === 'format') renderBand();
@@ -3857,7 +3868,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
     }
     // A paused picture is not left playing on the row.
-    var keep = !back && layout.livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
+    // Nor is a programme from the archive: the row's preview is the channel live.
+    var keep = !back && !player.catchup && layout.livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
+    endCatchup();
     if (keep) {
       tvStream.muted = previewMuted();
       $('pvVideo').muted = tvStream.muted;
@@ -3900,6 +3913,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function renderBand() {
     var it = playerChannel();
     if (!it) return;
+    if (player.catchup) return renderCatchupBand(it);
     $('bdGlyph').innerHTML = glyphHtml(it);
     wireGlyphs($('bdGlyph'));
     $('bdName').textContent = it.name;
@@ -4085,6 +4099,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!confirmed && idx !== player.idx && tsBehindLive()) { clearDigits(); return askLive(idx); }
     player.idx = idx;
     player.failed = false;
+    endCatchup();
     stopTvStream();
     endAskLive();
     renderPmsg();
@@ -4180,6 +4195,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function playerKey(k) {
+    if (player.catchup && catchupKey(k)) return;
     if (player.askLive) {
       // OK goes to live, or changes channel; Back, or any other key, stays.
       var zap = player.askZap;
@@ -4242,6 +4258,125 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function otherFormat() { return tvStream.format === 'MPEG-TS' ? 'HLS' : 'MPEG-TS'; }
+
+  /*
+   * A programme from a channel's archive (catch-up), from the guide. Pause
+   * and play as on a recording; left and right go 30 s back and on, held
+   * down a minute at a time, and the presses within a moment add up before
+   * the picture moves. Up, down and the channel keys go to channels live.
+   */
+  var CU_STEP_S = 30, CU_STEP_HELD_S = 60, CU_HELD_MS = 400;
+  function startCatchup(offset) {
+    var it = playerChannel(), cu = player.catchup;
+    player.failed = false;
+    renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: cu.prog.title }));
+    clearInterval(cu.tick);
+    // The time played, on the band while it shows.
+    cu.tick = setInterval(function () {
+      if (player.open && player.catchup === cu && /\bband\b/.test($('player').className)) renderBand();
+    }, 1000);
+    iptvPlayer.playCatchup(it, cu.prog, offset, playerState);
+    showBand();
+  }
+
+  function endCatchup() {
+    var cu = player.catchup;
+    if (!cu) return;
+    clearInterval(cu.tick);
+    clearTimeout(cu.timer);
+    player.catchup = null;
+  }
+
+  function catchupState(s) {
+    if (s === 'playing') { player.failed = false; renderPmsg(); return renderBand(); }
+    if (s === 'format') return renderBand();
+    if (s === 'ended') {
+      player.catchup.resume = 0;
+      renderPmsg(t('home.tv.archiveEnded', 'The programme has ended'), t('home.tv.archiveAgain', 'OK plays it again. Back goes to the guide.'));
+      player.failed = true;
+      return showBand(true);
+    }
+    var hasAccount = tvStream.account;
+    // OK tries again from where it stopped.
+    if (tvStream.catchup) player.catchup.resume = iptvPlayer.catchupPosition();
+    stopTvStream();
+    player.failed = true;
+    renderPmsg(t('home.tv.archiveFailed', 'This programme isn’t playing from the archive'),
+      hasAccount ? t('home.tv.tryAgain', 'OK tries again. If someone else is watching on this account, it may allow only one stream.') : t('home.tv.tryAgainPlain', 'OK tries again.'));
+    showBand(true);
+  }
+
+  // 4:05 or 1:02:09: the time played, and the programme's length.
+  function playClock(secs) {
+    var s = Math.max(0, Math.floor(secs)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60;
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    return h ? h + ':' + two(m) + ':' + two(r) : m + ':' + two(r);
+  }
+
+  // Seconds into the programme the picture is at, or heading for.
+  function catchupAt() {
+    var cu = player.catchup;
+    return cu && cu.target !== null ? cu.target : iptvPlayer.catchupPosition();
+  }
+
+  function renderCatchupBand(it) {
+    var cu = player.catchup, p = cu.prog, len = Math.max(1, (p.end - p.start) / 1000), at = Math.min(len, catchupAt());
+    var day = guideDay(p.start);
+    $('bdGlyph').innerHTML = glyphHtml(it);
+    wireGlyphs($('bdGlyph'));
+    $('bdName').textContent = it.name;
+    $('bdNow').innerHTML = '<b>' + esc(t('home.tv.archive', 'Archive')) + '</b><span class="t">' +
+      esc(t('home.tv.span', '{from} to {to}', { from: (day ? day + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })) + '</span>' + esc(p.title);
+    $('bdNext').innerHTML = '<span class="t">' + esc(playClock(at) + ' / ' + playClock(len)) + '</span>' +
+      (tvStream.paused ? esc(t('home.tv.paused', 'Paused')) : '');
+    $('bdBar').style.width = Math.round(at / len * 1000) / 10 + '%';
+    $('bdBar').parentNode.style.visibility = '';
+    var fmt = formatText();
+    $('bdFmt').innerHTML = (fmt.length ? '<span>' + esc(fmt.join('\u2002\u2002')) + '</span>' : '') +
+      '<span>' + esc(t('home.tv.archiveKeys', 'Left and right: 30 s back and on')) + '</span>';
+  }
+
+  // Left and right: presses within a moment add up, then the picture moves there.
+  function catchupStep(delta) {
+    var cu = player.catchup, len = (cu.prog.end - cu.prog.start) / 1000;
+    cu.target = Math.max(0, Math.min(len - 5, catchupAt() + delta));
+    showBand(true);
+    clearTimeout(cu.timer);
+    cu.timer = setTimeout(function () {
+      if (player.catchup !== cu || cu.target === null) return;
+      var to = cu.target;
+      cu.target = null;
+      if (player.failed || !tvStream.catchup) return startCatchup(to);
+      iptvPlayer.catchupSeek(to);
+      showBand();
+    }, ZAP_DWELL_MS);
+  }
+
+  // True when the key was the archive's to handle.
+  var cuLastStep = 0;
+  function catchupKey(k) {
+    var cu = player.catchup;
+    if (player.list || player.digits) return false;
+    if (k === KEY.pause || k === KEY.play) {
+      if (player.failed || !tvStream.everPlayed) return true;
+      iptvPlayer.catchupPause(k === KEY.pause ? !tvStream.paused : false);
+      showBand(true);
+      return true;
+    }
+    if (k === KEY.left || k === KEY.right) {
+      // Held down, the steps are a minute.
+      var held = Date.now() - cuLastStep < CU_HELD_MS;
+      cuLastStep = Date.now();
+      catchupStep((k === KEY.left ? -1 : 1) * (held ? CU_STEP_HELD_S : CU_STEP_S));
+      return true;
+    }
+    if (k === KEY.ok) {
+      if (player.failed) { showBand(); startCatchup(cu.resume || 0); return true; }
+      return false;
+    }
+    if (k === KEY.stop) { closePlayer(true); return true; }
+    return false;
+  }
 
   /*
    * Yellow: this channel as the provider's other kind of stream, kept for it
@@ -4439,7 +4574,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     else if (onTab && onTab.offsetLeft < tabs.scrollLeft) tabs.scrollLeft = onTab.offsetLeft;
     var times = '';
     for (var t0 = guide.start; t0 < guide.start + GUIDE_SPAN_MS; t0 += HALF_HOUR) {
-      times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc(hm(new Date(t0))) + '</span>';
+      // Another day than today is named, at the start of the hours shown and at midnight.
+      var day = t0 === guide.start || new Date(t0).getHours() + new Date(t0).getMinutes() === 0 ? guideDay(t0) : '';
+      times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
     }
     $('gTimes').innerHTML = times;
     var visible = guideRowsShown();
@@ -4452,7 +4589,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var progs = guideProgs(it), focus = focusRow ? guideFocus(it) : null, cells = '';
       progs.forEach(function (p) {
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
-        var cls = 'gc' + (p.end <= now ? ' past' : p.start <= now ? ' live' : '') + (p === focus ? ' focus' : '');
+        var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : '') + (p === focus ? ' focus' : '');
         cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
           '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
       });
@@ -4477,9 +4614,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function renderGuideStrip() {
     var it = guide.list[guide.row], p = it && !guide.tabs ? guideFocus(it) : null;
     $('source').className = it ? '' : 'none';
-    $('srcKind').textContent = p && p.start <= Date.now() && Date.now() < p.end ? t('home.tv.onNow', 'On now') : t('home.tv.guide', 'IPTV Guide');
+    $('srcKind').textContent = p && p.start <= Date.now() && Date.now() < p.end ? t('home.tv.onNow', 'On now')
+      : inArchive(it, p) ? t('home.tv.archiveKind', 'From the archive: OK plays it') : t('home.tv.guide', 'IPTV Guide');
     $('srcTitle').textContent = p ? p.title : it ? it.name : ' ';
-    $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: hm(new Date(p.start)), to: hm(new Date(p.end)) })
+    var pDay = p ? guideDay(p.start) : '';
+    $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: (pDay ? pDay + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })
       : tvUnplayable(it) || t('home.tv.guideNone', 'No guide for these hours')) : ' ';
     $('srcDesc').textContent = p ? p.desc : '';
   }
@@ -4497,9 +4636,34 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     guide.tabs = false;
   }
 
+  /*
+   * How far back the hours go: as far as a channel in the tab has an
+   * archive (catch-up), else two hours.
+   */
+  var DAY_MS = 24 * 3600000, ARCHIVE_DAYS_MAX = 7;
+  function guideBackMs() {
+    var days = 0;
+    guide.list.forEach(function (it) { if (it.archive > days) days = it.archive; });
+    return days > 0 ? Math.min(ARCHIVE_DAYS_MAX, days) * DAY_MS : GUIDE_BACK_MS;
+  }
+
   function guideShift(ms) {
-    var min = Math.floor((Date.now() - GUIDE_BACK_MS) / HALF_HOUR) * HALF_HOUR, max = Date.now() + GUIDE_AHEAD_MS;
+    var min = Math.floor((Date.now() - guideBackMs()) / HALF_HOUR) * HALF_HOUR, max = Date.now() + GUIDE_AHEAD_MS;
     guide.start = Math.max(min, Math.min(max, guide.start + ms));
+  }
+
+  // A programme gone by that the channel's archive still holds.
+  function inArchive(it, p) {
+    var now = Date.now();
+    return !!(it && p && it.archive > 0 && p.end <= now && p.start >= now - Math.min(ARCHIVE_DAYS_MAX, it.archive) * DAY_MS);
+  }
+
+  // The day of a time not today, short, for the hours shown: '' for today.
+  function guideDay(ms) {
+    var d = new Date(ms), today = new Date();
+    if (d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()) return '';
+    var lang = (window.I18N && I18N.lang) ? I18N.lang() : 'en';
+    try { return d.toLocaleDateString(lang === 'en' ? 'en-GB' : lang, { weekday: 'short' }); } catch (e) { return ''; }
   }
 
   // The sound as the guide's focus moves: a row, a programme, a tab or the hours shown.
@@ -4542,7 +4706,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (guide.row === 0) guide.tabs = true;
       else guide.row--;
     } else if (k === KEY.down) guide.row = Math.min(guide.list.length - 1, guide.row + 1);
-    else if (k === KEY.left || k === KEY.right) {
+    else if (k === KEY.red || k === KEY.green) {
+      // A day back or on, for an archive's earlier days.
+      var was = guide.start;
+      guideShift(k === KEY.red ? -DAY_MS : DAY_MS);
+      guide.at += guide.start - was;
+    } else if (k === KEY.left || k === KEY.right) {
       var list = it ? guideProgs(it) : [], cur = it ? guideFocus(it) : null, i = cur ? list.indexOf(cur) : -1;
       var next = k === KEY.right ? list[i + 1] : list[i - 1];
       if (next) {
@@ -4560,16 +4729,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     renderGuide();
   }
 
-  // A programme on now plays its channel; one to come says when.
+  // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come says when.
   function guideOpen(it) {
     if (!it) return;
     var p = guideFocus(it), now = Date.now();
     if (p && p.start > now) return toast(p.title, t('home.tv.startsAt', 'Starts at {time}', { time: hm(new Date(p.start)) }));
-    if (p && p.end <= now) return toast(p.title, t('home.tv.finished', 'That has finished'));
-    var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start };
+    var archived = p && p.end <= now && inArchive(it, p);
+    if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'));
+    var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
     guide.open = false;
     stageClass();
-    openPlayer(it);
+    openPlayer(it, archived ? p : null);
     player.fromGuide = back;
   }
 
@@ -4591,8 +4761,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       guide.row = row;
     }
     guide.top = Math.max(0, guide.row - back.fromTop);
-    // Hours ahead stay as they were; ones gone by move on to now.
-    guide.start = Math.max(back.start, guide.start);
+    // Hours ahead stay as they were; ones gone by move on to now, unless a programme from the archive was played.
+    guide.start = back.archive ? back.start : Math.max(back.start, guide.start);
+    if (back.archive) guide.at = back.archive;
     renderGuide();
   }
 

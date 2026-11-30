@@ -597,8 +597,10 @@ quotes inside strings, and a refusal object where the list should be; an
 XMLTV guide with a DTD whose entity must not expand, CDATA, numeric entities,
 offsets and shortened times. Logins are refused by `auth` and `status`
 whatever the HTTP status, short EPG text is decoded only when it is base64 of
-UTF-8 text, a guide id matches loosely only where one guide channel does, and
-two channels whose links differ only in a rotated token keep separate keys.
+UTF-8 text, a guide id matches loosely only where one guide channel does,
+two channels whose links differ only in a rotated token keep separate keys,
+and an archive address names its start in the panel's own time, worked out
+from its clock.
 
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the
@@ -628,8 +630,11 @@ be protected once checked, marked in the lineup and given no play link,
 while one with a plain AES-128 key is not. It also checks a channel's saved
 HLS or MPEG-TS choice across a restart, stream event logging without URLs,
 the relay asking again for a stream that goes quiet in the same response,
-and that pausing live TV is off by default, kept across a restart, and
-never records a preview, an HLS channel or without a USB stick.
+that pausing live TV is off by default, kept across a restart, and
+never records a preview, an HLS channel or without a USB stick, and that a
+channel with an archive keeps a day-old programme in its guide and plays one
+from the panel's archive address, while a channel without one, a programme
+older than the archive and one still to come do not.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 

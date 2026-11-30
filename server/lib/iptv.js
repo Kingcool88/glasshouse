@@ -40,6 +40,7 @@ var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
 var Splice = require('./iptv-splice').Splice;
+var xtreamArchiveUrl = require('./iptv-parse').xtreamArchiveUrl;
 var http = require('http');
 var https = require('https');
 var dns = require('dns');
@@ -592,6 +593,9 @@ function makeJob(type, p) {
       return { key: c.key, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav };
     };
     job.prevGuide = cur.guide ? path.join(plDir(p.id), cur.guide) : null;
+    // Days of archive by channel: their guide keeps the past programmes that can still be played.
+    job.archive = {};
+    inLineup.forEach(function (c) { if (added.channels[c.key].archive > 0) job.archive[c.key] = added.channels[c.key].archive; });
     if (type === 'guide') {
       job.channels = inLineup.map(asJob);
       job.urls = guideUrls(p);
@@ -1043,6 +1047,8 @@ function itemOf(c) {
   if (c.pending) item.pending = true;
   if (c.unplayable) item.unplayable = c.unplayable;
   if (c.dupe) item.dupe = c.dupe;
+  // Days of past programmes the provider keeps, which the guide plays.
+  if (c.archive) item.archive = c.archive;
   return item;
 }
 
@@ -1853,6 +1859,33 @@ function playUrl(id, key, full, cb, as) {
   deliverStream(id, key, full, s, cb);
 }
 
+/*
+ * A programme from a channel's archive (catch-up), from start (ms) to end:
+ * on Xtream, for a channel the provider keeps an archive of, a programme
+ * started within those days. As HLS where the account allows it, which the
+ * TV's player can seek in. cb(stream or null), as playUrl's.
+ */
+var ARCHIVE_MAX_MIN = 6 * 60;
+var ARCHIVE_TAIL_MIN = 5;
+function catchupUrl(id, key, start, end, cb) {
+  var p = playlist(id), cur = current[id] || {};
+  if (!p || p.kind !== 'xtream' || !cur.sel || typeof key !== 'string' || !/^x\d{1,12}$/.test(key)) return cb(null);
+  var added = cache.added[id];
+  var a = added && added.channels && added.channels[key];
+  var t = nowMs();
+  if (!a || !(a.archive > 0) || a.drm || a.headers || a.unsupported) return cb(null);
+  if (!(start > 0) || !(end > start) || start > t || start < t - a.archive * 24 * HOUR) return cb(null);
+  var account = cache.meta[id] && cache.meta[id].account;
+  var ext = account && account.format === 'ts' ? 'ts' : 'm3u8';
+  // A few minutes past the guide's end, as programmes run late; one still on, the panel serves what it has so far.
+  var minutes = Math.min(ARCHIVE_MAX_MIN, Math.ceil((end - start) / 60000) + ARCHIVE_TAIL_MIN);
+  var at = id + ':' + key;
+  playing = at;
+  timeshift.release(at);
+  cb({ url: xtreamArchiveUrl(p.server, p.user, p.pass, key.slice(1), start, minutes, account ? account.utcOffset : null, ext),
+    format: ext === 'ts' ? 'ts' : 'hls', account: !!account, maxConnections: account ? account.maxConnections : null, switchable: false });
+}
+
 function deliverStream(id, key, full, s, cb) {
   var at = id + ':' + key;
   if (full) playing = at;
@@ -2110,6 +2143,7 @@ module.exports = {
   logoPath: logoPath,
   streamUrl: streamUrl,
   playUrl: playUrl,
+  catchupUrl: catchupUrl,
   relay: relayStream,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

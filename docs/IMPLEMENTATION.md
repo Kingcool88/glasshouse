@@ -270,6 +270,21 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
+- **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,
+  seven at most) is kept as the last column of `index.tsv` and goes to the
+  lineup as `archive`. Such a channel's guide keeps its past programmes for
+  those days: the XMLTV job reads them, a favourite's EPG job asks
+  `get_simple_data_table` (the whole guide, past included) rather than
+  `get_short_epg`, and days a new guide no longer lists stay from the last
+  one. `/api/iptv/catchup` (the TV's own Home only, as the address carries
+  the login) answers
+  `/timeshift/user/pass/minutes/YYYY-MM-DD:HH-MM/stream.m3u8`, the start in
+  the panel's local time: its offset from UTC is worked out from
+  `server_info`'s `time_now` and `timestamp_now` at each playlist refresh,
+  so it can be an hour out for a day after a change to or from summer time.
+  The length is the guide's and five minutes. Home plays it in the TV's own
+  player, which seeks within an HLS archive; elsewhere a seek opens the
+  address again from that minute.
 - **The lineup** (`lib/iptv-lineup.js`, pure functions over `selection.json`)
   is sections in order: a group section names a provider group and the keys
   taken out of it, and the select job reads the group's channels afresh each

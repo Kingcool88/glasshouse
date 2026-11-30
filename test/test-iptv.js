@@ -93,6 +93,8 @@ var provider = http.createServer(function (req, res) {
       return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + '00 +0000';
     };
     var xml = '<tv><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
+      // A day gone by, which only a channel with an archive keeps.
+      '<programme start="' + fmt(t - 26 * 3600000) + '" stop="' + fmt(t - 25 * 3600000) + '" channel="hs1.uk"><title>Yesterday\'s Match</title></programme>' +
       '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title></programme>' +
       '<programme start="' + fmt(t + 3600000) + '" stop="' + fmt(t + 7200000) + '" channel="hs1.uk"><title>Final Score</title></programme></tv>';
     res.writeHead(200);
@@ -106,11 +108,15 @@ var provider = http.createServer(function (req, res) {
     if (u.indexOf('action=get_live_categories') !== -1) return res.end(JSON.stringify([{ category_id: '1', category_name: 'Sport' }]));
     if (u.indexOf('action=get_short_epg') !== -1 && mode === 'epg-refused') return res.end(JSON.stringify({ user_info: { auth: 0 } }));
     if (u.indexOf('action=get_live_streams') !== -1) {
-      return res.end(JSON.stringify([{ num: 1, name: 'Harbour Sport 1', stream_type: 'live', stream_id: 101, category_id: '1', epg_channel_id: 'hs1.uk' },
+      return res.end(JSON.stringify([{ num: 1, name: 'Harbour Sport 1', stream_type: 'live', stream_id: 101, category_id: '1', epg_channel_id: 'hs1.uk',
+        tv_archive: 1, tv_archive_duration: '3' },
         { num: 2, name: 'Harbour Sport 2', stream_type: 'live', stream_id: 102, category_id: '1' }]));
     }
+    // The panel's clock an hour ahead of UTC, as Stockholm's in winter.
+    var panelNow = Math.floor(Date.now() / 1000), local = new Date((panelNow + 3600) * 1000).toISOString();
     return res.end(JSON.stringify({ user_info: { auth: 1, status: 'Active', exp_date: '1801436400', max_connections: '1', active_cons: '0',
-      allowed_output_formats: ['m3u8', 'ts'] } }));
+      allowed_output_formats: ['m3u8', 'ts'] }, server_info: { timezone: 'Europe/Stockholm', timestamp_now: panelNow,
+      time_now: local.slice(0, 10) + ' ' + local.slice(11, 19) } }));
   }
   res.writeHead(404);
   res.end();
@@ -530,6 +536,38 @@ step('an Xtream channel plays as MPEG-TS once chosen, after a restart too, and a
       assert.equal(stream.relay, '/api/iptv/relay?pl=' + encodeURIComponent(xc) + '&key=' + encodeURIComponent(c.key) + '&as=ts', 'its relay reads the same kind');
       done();
     }, 'ts');
+  });
+});
+
+step('a programme from an Xtream channel\'s archive plays from its start in the panel\'s time, within the days kept', function (done) {
+  iptv.search(xc, 'harbour sport', '', function (s) {
+    var withArchive = s.channels.filter(function (c) { return c.name === 'Harbour Sport 1'; })[0];
+    var without = s.channels.filter(function (c) { return c.name === 'Harbour Sport 2'; })[0];
+    var line = iptv.lineup().channels.filter(function (c) { return c.key === withArchive.key; })[0];
+    assert.equal(line.archive, 3, 'the lineup says how many days the archive keeps');
+    var day = new Date(Math.floor(Date.now() / 3600000) * 3600000 - 26 * 3600000), p0 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var shard = iptv.schedulePath(xc, withArchive.key, day.getUTCFullYear() + p0(day.getUTCMonth() + 1) + p0(day.getUTCDate()));
+    assert.ok(shard && /Yesterday's Match/.test(fs.readFileSync(shard, 'utf8')), 'its guide keeps the programmes the archive has');
+    // 10:30 to 11:15 UTC two hours ago: 11:30 on the panel's clock.
+    var start = Math.floor(Date.now() / 3600000) * 3600000 - 2 * 3600000 + 30 * 60000;
+    var d = new Date(start + 3600000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var at = d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + ':' + p2(d.getUTCHours()) + '-' + p2(d.getUTCMinutes());
+    iptv.catchupUrl(xc, withArchive.key, start, start + 45 * 60000, function (stream) {
+      assert.ok(stream, 'a channel with an archive plays a programme from it');
+      assert.equal(stream.url, base + '/timeshift/canary-user/canary-pass/50/' + at + '/101.m3u8',
+        'the guide\'s length and five minutes, from the start on the panel\'s clock');
+      assert.equal(stream.format, 'hls');
+      iptv.catchupUrl(xc, without.key, start, start + 45 * 60000, function (none) {
+        assert.strictEqual(none, null, 'a channel without one does not');
+        iptv.catchupUrl(xc, withArchive.key, Date.now() - 4 * 24 * 3600000, Date.now() - 4 * 24 * 3600000 + 3600000, function (old) {
+          assert.strictEqual(old, null, 'nor a programme older than the archive keeps');
+          iptv.catchupUrl(xc, withArchive.key, Date.now() + 3600000, Date.now() + 7200000, function (ahead) {
+            assert.strictEqual(ahead, null, 'nor one still to come');
+            done();
+          });
+        });
+      });
+    });
   });
 });
 

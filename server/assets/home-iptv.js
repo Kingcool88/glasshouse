@@ -253,7 +253,9 @@
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
       engine: '', mse: null,
       pastCache: false, account: false, switchable: false, boost: 0, boostAt: 0, starved: false, trickleAt: 0,
-      slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false };
+      slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false,
+      // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
+      catchup: null };
 
     /*
      * Home's own player for MPEG-TS (mpegts.js, assets/vendor): it reads the
@@ -357,6 +359,7 @@
       clearTimeout(tvStream.seekTimer);
       tvStream.seekTimer = null;
       tvStream.seekTo = tvStream.seekTarget = tvStream.kept = null;
+      tvStream.catchup = null;
     }
 
     /*
@@ -926,9 +929,107 @@
       }, wait);
     }
 
+    /*
+     * A programme from a channel's archive (catch-up), offset seconds into it,
+     * in the TV's own player, which seeks in an HLS archive itself. The
+     * address starts on a whole minute. onState hears 'playing', 'format',
+     * 'ended' and 'failed': an archive is not reconnected, OK plays it again.
+     */
+    function playCatchup(it, prog, offset, onState) {
+      stopTvStream();
+      var gen = tvStream.gen;
+      tvStream.item = it;
+      tvStream.onState = onState;
+      tvStream.muted = false;
+      tvStream.full = true;
+      tvStream.tries = 0;
+      tvStream.everPlayed = false;
+      tvStream.account = false;
+      tvStream.switchable = false;
+      var base = Math.max(0, Math.floor((offset || 0) / 60) * 60);
+      tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base };
+      lease(true);
+      var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
+      deps.getJson('/api/iptv/catchup?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) +
+        '&start=' + (prog.start + base * 1000) + '&end=' + prog.end, function (r) {
+        if (gen !== tvStream.gen) return;
+        if (!r || !r.ok || !r.url) return say('failed', r && r.error);
+        tvStream.account = !!r.account;
+        tvStream.format = r.format === 'ts' ? 'MPEG-TS' : 'HLS';
+        var v = deps.videoEl();
+        v.muted = false;
+        v.defaultMuted = false;
+        v.onplaying = function () {
+          if (gen !== tvStream.gen) return;
+          tvStream.playing = true;
+          if (!tvStream.everPlayed) streamEvent('catchup', { at: base });
+          tvStream.everPlayed = true;
+          say('playing');
+        };
+        v.onloadedmetadata = function () { if (gen === tvStream.gen) say('format'); };
+        v.onended = function () {
+          if (gen !== tvStream.gen) return;
+          tvStream.playing = false;
+          say('ended');
+        };
+        v.onerror = function () {
+          if (gen !== tvStream.gen) return;
+          tvStream.playing = false;
+          streamEvent('catchup-failed', { code: v.error ? v.error.code : 0 });
+          say('failed');
+        };
+        deps.wallVideoYield();
+        tvStream.claim = gen;
+        tvStream.engine = 'native';
+        v.src = r.url;
+        v.load();
+        var played = v.play();
+        if (played && played.then) played.then(null, function () {});
+      });
+    }
+
+    // Seconds into the archived programme the picture is at.
+    function catchupPosition() {
+      var cu = tvStream.catchup, v = deps.videoEl();
+      return cu ? cu.base + (v && v.currentTime > 0 ? v.currentTime : 0) : 0;
+    }
+
+    /*
+     * To that many seconds into the programme: in what the player holds where
+     * it can seek (an HLS archive), else the archive opened again there.
+     */
+    function catchupSeek(to) {
+      var cu = tvStream.catchup, v = deps.videoEl();
+      if (!cu) return;
+      to = Math.max(0, Math.min(to, (cu.end - cu.start) / 1000 - 5));
+      var rel = to - cu.base, d = v ? v.duration : NaN;
+      if (isFinite(d) && d > 0 && rel >= 0 && rel < d - 1) {
+        try { v.currentTime = rel; return; } catch (e) {}
+      }
+      playCatchup(tvStream.item, cu, to, tvStream.onState);
+    }
+
+    function catchupPause(on) {
+      var v = deps.videoEl();
+      if (!tvStream.catchup || !v) return;
+      tvStream.paused = !!on;
+      try {
+        if (on) v.pause();
+        else {
+          var played = v.play();
+          if (played && played.then) played.then(null, function () {});
+        }
+      } catch (e) {}
+      lease(true);
+    }
+
     return {
       state: tvStream,
       play: playTvStream,
+      playCatchup: playCatchup,
+      catchupPosition: catchupPosition,
+      catchupSeek: catchupSeek,
+      catchupPause: catchupPause,
       open: openTvStream,
       stop: stopTvStream,
       releaseMse: releaseMse,
