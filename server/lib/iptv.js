@@ -204,6 +204,7 @@ function loadState() {
   var c = readSmall(file('config.json'), MB);
   config = { playlists: c && isArray(c.playlists) ? c.playlists.filter(validStored) : [] };
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
   selection = lineupLib.normalise(readSmall(file('selection.json'), 4 * MB));
   current = {};
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
@@ -1055,6 +1056,8 @@ function itemOf(c) {
   if (c.pending) item.pending = true;
   if (c.unplayable) item.unplayable = c.unplayable;
   if (c.dupe) item.dupe = c.dupe;
+  // Glasshouse Home asks the PIN for it, while one is set.
+  if (c.locked && config.pin) item.locked = true;
   // Days of past programmes the provider keeps, which the guide plays.
   if (c.archive) item.archive = c.archive;
   return item;
@@ -1386,6 +1389,8 @@ function markAdded(id, list) {
  * saved, then the select job reads the channels it needs.
  */
 function setLineup(body, cb) {
+  // A lock changes only with the PIN given just now.
+  if (body && body.action === 'lock' && !pinTokenValid(body.token)) return cb({ ok: false, error: 'pin' });
   var before = JSON.stringify(selection);
   var r = body && body.action === 'undo' ? undoLineup() : lineupLib.apply(selection, body, lineupCtx);
   if (!r.ok) return cb(r);
@@ -2013,6 +2018,69 @@ function setTimeshift(body) {
   return { ok: true, on: body.on };
 }
 
+/*
+ * The PIN for locked channels, four digits, kept as a salted hash. Glasshouse
+ * Home asks it before playing a locked channel and before a lock changes:
+ * 'check' answers with a token for this visit, five wrong tries a minute at
+ * most. Only the dashboards may clear it, which unlocks every channel. A lock
+ * on Home, not a wall: the server's play links are not withheld.
+ */
+var PIN_TOKEN_MS = 4 * HOUR;
+var PIN_TRIES = 5;
+var pinTokens = {}, pinTries = { minute: 0, count: 0 };
+function pinHash(salt, pin) { return crypto.createHash('sha256').update(salt + ':' + pin).digest('hex'); }
+function newPinToken() {
+  var tok = crypto.randomBytes(16).toString('hex');
+  pinTokens[tok] = nowMs() + PIN_TOKEN_MS;
+  return tok;
+}
+function pinTokenValid(tok) {
+  if (typeof tok !== 'string' || !pinTokens.hasOwnProperty(tok)) return false;
+  if (pinTokens[tok] > nowMs()) return true;
+  delete pinTokens[tok];
+  return false;
+}
+function pinAction(body, fromDashboard) {
+  var action = body && body.action, pin = body && typeof body.pin === 'string' ? body.pin : '';
+  if (action === 'status') return { ok: true, set: !!config.pin, locked: selection.locked.length };
+  if (action === 'set') {
+    if (config.pin) return { ok: false, error: 'set' };
+    if (!/^\d{4}$/.test(pin)) return { ok: false, error: 'pin' };
+    var salt = crypto.randomBytes(16).toString('hex');
+    config.pin = { salt: salt, hash: pinHash(salt, pin) };
+    try { saveConfig(); } catch (e) { delete config.pin; return { ok: false, error: 'save' }; }
+    console.log('iptv: PIN set');
+    lineupChanged();
+    changed();
+    return { ok: true, token: newPinToken() };
+  }
+  if (action === 'check') {
+    if (!config.pin) return { ok: false, error: 'none' };
+    var minute = Math.floor(nowMs() / MINUTE);
+    if (minute !== pinTries.minute) { pinTries.minute = minute; pinTries.count = 0; }
+    if (pinTries.count >= PIN_TRIES) return { ok: false, error: 'wait' };
+    if (!/^\d{4}$/.test(pin) || pinHash(config.pin.salt, pin) !== config.pin.hash) {
+      pinTries.count++;
+      return { ok: false, error: 'wrong' };
+    }
+    return { ok: true, token: newPinToken() };
+  }
+  if (action === 'clear') {
+    if (!fromDashboard) return { ok: false, error: 'forbidden' };
+    var had = config.pin;
+    delete config.pin;
+    try { saveConfig(); } catch (e) { config.pin = had; return { ok: false, error: 'save' }; }
+    selection.locked = [];
+    try { saveSelection(); } catch (e) {}
+    pinTokens = {};
+    console.log('iptv: PIN cleared, every channel unlocked');
+    lineupChanged();
+    changed();
+    return { ok: true };
+  }
+  return { ok: false, error: 'action' };
+}
+
 // The stick for the dashboard, looked for again: cb({ ok, on, stick }).
 function timeshiftStatus(cb) {
   timeshift.stick(function (stick) { cb({ ok: true, on: config.timeshift === true, stick: stick }); });
@@ -2210,6 +2278,7 @@ module.exports = {
   find: find,
   reminders: iptvReminders.all,
   setReminder: iptvReminders.set,
+  pinAction: pinAction,
   relay: relayStream,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

@@ -1784,6 +1784,8 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/selection') return iptvModule.setSelection(body, reply);
       if (pathname === '/api/iptv/lineup') return iptvModule.setLineup(body, reply);
       if (pathname === '/api/iptv/reminder') return reply(iptvModule.setReminder(body));
+      // Clearing the PIN is the dashboards' alone: Home, on the TV, may only check it or set the first.
+      if (pathname === '/api/iptv/pin') return reply(iptvModule.pinAction(body, !fromTV(req)));
       if (pathname === '/api/iptv/lease') return reply(iptvModule.lease(body && body.on === true, body && body.full === true, body && body.open === true));
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));

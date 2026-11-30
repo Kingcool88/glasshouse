@@ -595,6 +595,32 @@ step('Home\'s search finds the lineup\'s channels by name and the guide\'s progr
   });
 });
 
+step('a channel locks only with the PIN, set once, checked with a limit on tries, and cleared only from a dashboard', function (done) {
+  iptv.search(xc, 'harbour sport 1', '', function (sr) {
+    var id = xc + ':' + sr.channels[0].key;
+    assert.deepEqual(iptv.pinAction({ action: 'status' }), { ok: true, set: false, locked: 0 });
+    iptv.setLineup({ action: 'lock', id: id }, function (noToken) {
+      assert.equal(noToken.error, 'pin', 'no lock without the PIN');
+      assert.equal(iptv.pinAction({ action: 'set', pin: '12a4' }).error, 'pin');
+      var set = iptv.pinAction({ action: 'set', pin: '4321' });
+      assert.ok(set.ok && /^[0-9a-f]{32}$/.test(set.token));
+      assert.equal(iptv.pinAction({ action: 'set', pin: '1111' }).error, 'set', 'a second PIN is not set over the first');
+      var cfg = fs.readFileSync(path.join(stateDir, 'iptv', 'config.json'), 'utf8');
+      assert.ok(cfg.indexOf('4321') === -1, 'only its hash is kept');
+      iptv.setLineup({ action: 'lock', id: id, token: set.token }, function (r) {
+        assert.equal(r.ok, true);
+        assert.strictEqual(iptv.lineup().channels.filter(function (c) { return c.id === id; })[0].locked, true);
+        for (var i = 0; i < 5; i++) assert.equal(iptv.pinAction({ action: 'check', pin: '0000' }).error, 'wrong');
+        assert.equal(iptv.pinAction({ action: 'check', pin: '4321' }).error, 'wait', 'five wrong a minute, then a wait');
+        assert.equal(iptv.pinAction({ action: 'clear' }, false).error, 'forbidden', 'not from Home');
+        assert.equal(iptv.pinAction({ action: 'clear' }, true).ok, true);
+        assert.strictEqual(iptv.lineup().channels.filter(function (c) { return c.id === id; })[0].locked, undefined, 'cleared, every channel unlocked');
+        done();
+      });
+    });
+  });
+});
+
 step('an MPEG-TS channel is relayed for Home\'s own player, following the panel\'s redirect; an HLS one is not', function (done) {
   iptv.search(xc, 'harbour sport 1', '', function (s) {
     var c = s.channels[0];

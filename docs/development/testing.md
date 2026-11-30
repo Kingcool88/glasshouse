@@ -636,7 +636,9 @@ channel with an archive keeps a day-old programme in its guide and plays one
 from the panel's archive address, while a channel without one, a programme
 older than the archive and one still to come do not. Home's search finds a
 channel by its name and programmes by title, on now and from the archive,
-accents aside, with no link or login in the answer.
+accents aside, with no link or login in the answer. A channel locks only with
+the PIN, which is set once and kept as a hash, checked with five wrong tries
+a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
@@ -692,7 +694,8 @@ full row, channels moved out of a group into a new section and added into
 one, sections and single channels taken out in one edit, and a refused
 edit leaving the selection as it was. The owner's lists hold a channel in
 several, only from the lineup, through a restart, a moved key and a removed
-playlist, with an empty list going and no number moving.
+playlist, with an empty list going and no number moving. A lock follows its
+channel through a restart and a moved key, and goes with its playlist.
 
 `scripts/fake-iptv.js` is a provider to drive Internet TV by hand or in the
 emulator (it is not deployed). It serves an M3U and an Xtream panel with

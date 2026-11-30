@@ -74,7 +74,8 @@ function sectionById(sel, id) {
  * sections: a channel can be in several, and in a list only while the lineup
  * carries it. They change no numbers and nothing the select job reads.
  */
-function empty() { return { version: 2, generation: 0, sections: [], favourites: [], names: {}, hidden: {}, lists: [] }; }
+// locked: channels Glasshouse Home asks the PIN for (lib/iptv pin), while one is set.
+function empty() { return { version: 2, generation: 0, sections: [], favourites: [], names: {}, hidden: {}, lists: [], locked: [] }; }
 
 function newListId(sel) {
   for (;;) {
@@ -158,6 +159,13 @@ function normalise(raw) {
     });
     if (name && out.length) sel.lists.push({ id: l.id, name: name, channels: out });
   });
+  var seenLock = {};
+  (isArray(raw.locked) ? raw.locked : []).forEach(function (c) {
+    var r = channelRef(c);
+    if (!r || seenLock[idOf(r)] || sel.locked.length >= LIMITS.lineup) return;
+    seenLock[idOf(r)] = true;
+    sel.locked.push({ pl: r.pl, key: r.key });
+  });
   if (raw.hidden && typeof raw.hidden === 'object') {
     Object.keys(raw.hidden).forEach(function (pl) {
       if (!PL_RE.test(pl) || !isArray(raw.hidden[pl])) return;
@@ -221,6 +229,7 @@ function applyRematch(sel, pl, moves) {
   });
   sel.favourites.forEach(move);
   sel.lists.forEach(function (l) { l.channels.forEach(move); });
+  sel.locked.forEach(move);
   Object.keys(sel.names).forEach(function (id) {
     var r = splitId(id);
     if (r && r.pl === pl && moves.hasOwnProperty(r.key) && KEY_RE.test(moves[r.key])) {
@@ -242,6 +251,7 @@ function dropPlaylist(sel, pl) {
   sel.favourites = sel.favourites.filter(function (c) { return c.pl !== pl; });
   sel.lists.forEach(function (l) { l.channels = l.channels.filter(function (c) { return c.pl !== pl; }); });
   sel.lists = sel.lists.filter(function (l) { return l.channels.length; });
+  sel.locked = sel.locked.filter(function (c) { return c.pl !== pl; });
   Object.keys(sel.names).forEach(function (id) { if (id.indexOf(pl + ':') === 0) delete sel.names[id]; });
   delete sel.hidden[pl];
 }
@@ -329,6 +339,7 @@ function compute(sel, ctx) {
     favourites.push({ id: id, pl: c.pl, key: c.key, name: sel.names[id] || c.name || c.key, provName: c.name, group: c.group,
       fav: true, pending: ctx.hasPlaylist(c.pl), missing: !ctx.hasPlaylist(c.pl) });
   });
+  (sel.locked || []).forEach(function (c) { var l = byId[idOf(c)]; if (l) l.locked = true; });
   // The owner's lists, each with the channels of it the lineup carries, in the list's order.
   var lists = (sel.lists || []).map(function (l) {
     return { id: l.id, name: l.name, ids: l.channels.map(idOf).filter(function (id) { return byId[id]; }) };
@@ -585,6 +596,14 @@ function run(sel, action, body, ctx) {
     }
     sel.lists = sel.lists.filter(function (x) { return x.channels.length; });
     return { ok: true, list: l.channels.length ? l.id : null };
+  }
+  if (action === 'lock') {
+    // lib/iptv checks the PIN before this.
+    var lockRef = splitId(body.id);
+    if (!lockRef || !ctx.lineup().byId[body.id]) return fail('channel');
+    sel.locked = sel.locked.filter(function (c) { return idOf(c) !== body.id; });
+    if (body.on !== false) sel.locked.push({ pl: lockRef.pl, key: lockRef.key });
+    return { ok: true };
   }
   if (action === 'list-name') {
     var named = listById(sel, body.list), nn = str(body.name, LIMITS.name);

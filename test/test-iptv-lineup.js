@@ -331,4 +331,23 @@ test('the owner\'s lists: a channel in several, only from the lineup, a list lef
   assert.deepEqual(sel.lists, [], 'a removed playlist takes its channels out of the lists');
 });
 
+test('a lock follows its channel through a restart and a moved key, and goes with its playlist', function () {
+  var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s00000001: ['x1', 'x2'] });
+  var ctx = ctxFor(sel, docs);
+  assert.equal(lineup.apply(sel, { action: 'lock', id: PL + ':x2' }, ctx).composition, false);
+  assert.equal(lineup.apply(sel, { action: 'lock', id: OTHER + ':x2' }, ctx).error, 'channel');
+  sel = lineup.normalise(JSON.parse(JSON.stringify(sel)));
+  lineup.applyRematch(sel, PL, { x2: 'y2' });
+  docs[PL] = added({ s00000001: ['x1', 'y2'] });
+  var lu = lineup.compute(sel, ctxFor(sel, docs));
+  assert.deepEqual(lu.channels.map(function (c) { return !!c.locked; }), [false, true]);
+  lineup.apply(sel, { action: 'lock', id: PL + ':y2', on: false }, ctxFor(sel, docs));
+  assert.deepEqual(sel.locked, []);
+  lineup.apply(sel, { action: 'lock', id: PL + ':x1' }, ctxFor(sel, docs));
+  lineup.dropPlaylist(sel, PL);
+  assert.deepEqual(sel.locked, []);
+});
+
 console.log('ALL test-iptv-lineup.js assertions passed!\n');

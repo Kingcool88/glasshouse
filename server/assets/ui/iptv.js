@@ -13,9 +13,11 @@ const HOME_TV_BYTES_PER_MB = 1024 * 1024;
 
 let homeGuideKey = null;   // the remote's Guide key as lib/remotekeys has it, with the choices
 let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, and the USB stick for it
+let homeTvPin = null;      // /api/iptv/pin status: whether a PIN is set, and how many channels it locks
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
   try { homeTvPause = await homeGet('/api/iptv/timeshift'); } catch (e) { homeTvPause = null; }
+  try { homeTvPin = await homePost('/api/iptv/pin', { action: 'status' }); } catch (e) { homeTvPin = null; }
   try {
     const rk = await homeGet('/api/remotekeys');
     const key = rk.supported && (rk.keys || []).find(k => k.key === 'guide');
@@ -94,7 +96,7 @@ function renderHomeTv() {
   const waiting = homeTv.waiting === 'disk' ? t('home.tv.waitDisk', 'Waiting for space on the TV: refreshes need {mb} MB free.', { mb: homeTv.disk ? Math.round(homeTv.disk.need / 1048576) : 100 })
     : homeTv.waiting === 'playing' ? t('home.tv.waitPlaying', 'Refreshes wait while Internet TV plays.')
     : homeTv.waiting === 'memory' ? homeTvWaitMemory() : '';
-  const extras = homeGuideKeyHtml() + (homeTv.playlists.some(p => p.ready) ? homeTvManageHtml() + homeTvPauseHtml() : '');
+  const extras = homeGuideKeyHtml() + (homeTv.playlists.some(p => p.ready) ? homeTvManageHtml() + homeTvPauseHtml() + homeTvPinHtml() : '');
   box.innerHTML = `<div class="prot-table">${rows || `<div class="sub">${esc(t('home.tv.none', 'No playlists yet.'))}</div>`}</div>
     ${waiting ? `<div class="pv-note">${esc(waiting)}</div>` : ''}
     ${homeTvForm ? homeTvFormHtml() : `<div class="wall-foot-btns" style="margin-top:12px">
@@ -120,6 +122,33 @@ function homeTvPauseHtml() {
       <div class="prot-desc">${esc(stick)}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${p.on ? 'good' : 'idle'}" ${homeWritable() ? '' : 'disabled'} onclick="homeTvSetPause(${p.on ? 'false' : 'true'})">${esc(p.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
+}
+
+/*
+ * The PIN for locked channels (lib/iptv pinAction) is chosen and used on the
+ * TV; a forgotten one is cleared here, which unlocks every channel.
+ */
+function homeTvPinHtml() {
+  const p = homeTvPin;
+  if (!p || !p.ok) return '';
+  const desc = p.set
+    ? t('home.tv.pinSetDesc', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.', { n: p.locked })
+    : t('home.tv.pinNoneDesc', 'Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.');
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pinTitle', 'PIN lock'))}</div>
+      <div class="prot-desc">${esc(desc)}</div></div>
+    <div class="prot-status">${p.set ? `<button type="button" class="pill idle" ${homeWritable() ? '' : 'disabled'} onclick="homeTvClearPin()">${esc(t('home.tv.pinClear', 'Clear the PIN'))}</button>` : ''}</div>
+  </div>`;
+}
+
+async function homeTvClearPin() {
+  if (!confirm(t('home.tv.pinClearSure', 'Clear the PIN and unlock every channel?'))) return;
+  try {
+    const r = await homePost('/api/iptv/pin', { action: 'clear' });
+    if (!r || !r.ok) showErr(t('home.tv.pinClearFailed', 'The PIN wasn’t cleared.'));
+  } catch (e) { showErr(e.message); }
+  await homeTvLoad();
+  renderHomeTv();
 }
 
 async function homeTvSetPause(on) {

@@ -743,6 +743,16 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gc i{display:block;font-style:normal;font-size:17px;color:#6b665e;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
 .gc.none b{font-weight:400;color:#6b665e}
+/* The PIN, over everything: four digits from the number keys, or Up and Down. */
+#pinpad{position:absolute;left:0;top:0;right:0;bottom:0;z-index:8;background:rgba(0,0,0,.88);display:none;text-align:center;padding-top:300px}
+#pinpad.on{display:block}
+#ppTitle{font-family:'Outfit',sans-serif;font-size:52px;font-weight:300;margin:0 0 50px}
+#ppDigits{display:-webkit-flex;display:flex;-webkit-justify-content:center;justify-content:center}
+#ppDigits span{width:110px;height:140px;line-height:140px;margin:0 14px;border-radius:8px;background:#141310;font-family:'Outfit',sans-serif;font-size:72px;
+  outline:2px solid transparent;outline-offset:-2px;color:#ece7df}
+#ppDigits span.focus{outline-color:#ece7df}
+#ppHint{font-size:24px;color:#a39d93;margin-top:44px}
+#ppHint.bad{color:#e9ad55}
 /* The owner's lists for a channel, over the guide's right. */
 #lmenu{position:absolute;right:0;top:0;bottom:0;width:720px;padding:96px 112px 0 72px;z-index:6;
   background:linear-gradient(270deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);display:none}
@@ -875,6 +885,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     <div id="gTimes"></div>
     <div id="gBody"></div>
     <div id="gNow"></div>
+  </section>
+
+  <section id="pinpad">
+    <h3 id="ppTitle">&mdash;</h3>
+    <div id="ppDigits"></div>
+    <div id="ppHint">&mdash;</div>
   </section>
 
   <section id="lmenu">
@@ -3106,7 +3122,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return ch && ch.id && !hidden('dev', it.id) ? { key: 'ch' + ch.id, row: row, col: col, item: ch, port: 0 } : null;
     }
     if (row === 'dev' && !it.unused && it.port >= 1 && it.port <= 4) return { key: 'hdmi' + it.port, row: row, col: col, item: it, port: it.port };
-    if (row === 'iptv' && !it.add && !it.guide && !tvUnplayable(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
+    if (row === 'iptv' && !it.add && !it.guide && !tvUnplayable(it) && !lockedNow(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
     if (row === 'ch' && !it.radio && it.id) return { key: 'ch' + it.id, row: row, col: col, item: it, port: 0 };
     return null;
   }
@@ -3137,7 +3153,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (guide.open) {
       var gi = guide.list[guide.row];
       // As on the row: a channel that cannot play is not previewed.
-      return gi && playable(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
+      return gi && playable(gi) && !lockedNow(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
     }
     if (state.arranging || recents.open || finder.open || folder.open || adder.open) {
       tilePreview.opened = null;
@@ -3842,6 +3858,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function startPlayerStream() {
     if (player.catchup) return startCatchup(0);
     var it = playerChannel();
+    if (lockedNow(it)) return lockedChannel(it, startPlayerStream);
     player.failed = false;
     renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
     playTvStream(it, false, playerState);
@@ -4366,6 +4383,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var CU_STEP_S = 30, CU_STEP_HELD_S = 60, CU_HELD_MS = 400;
   function startCatchup(offset) {
     var it = playerChannel(), cu = player.catchup;
+    if (lockedNow(it)) return lockedChannel(it, function () { startCatchup(offset); });
     player.failed = false;
     renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: cu.prog.title }));
     clearInterval(cu.tick);
@@ -4984,14 +5002,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (guide.open) renderGuide();
   }
 
+  // Rows: the lists, New list, then Locked with the PIN.
   function renderListMenu() {
     var it = lmenu.it, lists = tvLineup.lists;
-    lmenu.row = Math.max(0, Math.min(lmenu.row, lists.length));
+    lmenu.row = Math.max(0, Math.min(lmenu.row, lists.length + 1));
     $('lmTitle').textContent = it.name;
+    var foc = function (i) { return i === lmenu.row && !lmenu.typing ? ' focus' : ''; };
     $('lmItems').innerHTML = lists.map(function (l, i) {
-      return '<div class="lm' + (l.ids.indexOf(it.id) !== -1 ? ' in' : '') + (i === lmenu.row && !lmenu.typing ? ' focus' : '') + '" data-lm="' + i + '">' + esc(l.name) + '</div>';
-    }).join('') + '<div class="lm add' + (lmenu.row === lists.length && !lmenu.typing ? ' focus' : '') + '" data-lm="' + lists.length + '">' +
-      esc(t('home.tv.listNew', 'New list\u2026')) + '</div>';
+      return '<div class="lm' + (l.ids.indexOf(it.id) !== -1 ? ' in' : '') + foc(i) + '" data-lm="' + i + '">' + esc(l.name) + '</div>';
+    }).join('') + '<div class="lm add' + foc(lists.length) + '" data-lm="' + lists.length + '">' + esc(t('home.tv.listNew', 'New list\u2026')) + '</div>' +
+      '<div class="lm' + (it.locked ? ' in' : '') + foc(lists.length + 1) + '" data-lm="' + (lists.length + 1) + '">' + esc(t('home.tv.lockRow', 'Locked with the PIN')) + '</div>';
     $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
   }
 
@@ -5013,6 +5033,128 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       tvLineup.lists = tvLineup.lists.filter(function (x) { return x.ids.length; });
       if (lmenu.open) renderListMenu();
       if (guide.open) guideRegroup();
+    });
+  }
+
+  /*
+   * The PIN (lib/iptv pinAction): a locked channel plays, and a lock
+   * changes, only once it is given; it then holds for four hours, or until
+   * Home is loaded again. The first lock asks for a new PIN, twice. Clearing
+   * a forgotten one is on the dashboard.
+   */
+  var pin = { token: '', until: 0 };
+  var PIN_HOLD_MS = 4 * 3600000;
+  function unlocked() { return !!pin.token && Date.now() < pin.until; }
+  function lockedNow(it) { return !!(it && it.locked) && !unlocked(); }
+
+  // A locked channel in the player: asked for the PIN; OK asks again after a Back.
+  function lockedChannel(it, then) {
+    stopTvStream();
+    player.failed = true;
+    renderPmsg(t('home.tv.locked', 'Locked channel'), t('home.tv.lockedAsk', 'OK asks for the PIN'));
+    showBand(true);
+    askPin('check', function () {
+      if (player.open && playerChannel() === it) then();
+    });
+  }
+
+  // picking: the digit in focus being chosen with Up and Down, shown rather than hidden.
+  var pinpad = { open: false, okDown: false, mode: '', digits: [], at: 0, first: '', done: null, busy: false, picking: false };
+  function askPin(mode, done) {
+    pinpad.open = true;
+    pinpad.mode = mode;
+    pinpad.first = '';
+    pinpad.done = done;
+    pinpad.busy = false;
+    pinReset(mode === 'set' ? t('home.tv.pinNew', 'Choose a PIN of four digits') : t('home.tv.pinAsk', 'The PIN'), '');
+  }
+  function pinReset(title, hint, bad) {
+    pinpad.digits = [];
+    pinpad.at = 0;
+    $('ppTitle').textContent = title;
+    $('ppHint').textContent = hint || t('home.tv.pinKeys', 'Number keys, or Up and Down and OK. Back cancels.');
+    $('ppHint').className = bad ? 'bad' : '';
+    renderPin();
+  }
+  function renderPin() {
+    var html = '';
+    for (var i = 0; i < 4; i++) {
+      var d = pinpad.digits[i];
+      html += '<span' + (i === pinpad.at ? ' class="focus"' : '') + '>' + (d === undefined ? '' : i === pinpad.at && pinpad.picking ? d : '\u2022') + '</span>';
+    }
+    $('ppDigits').innerHTML = html;
+    $('pinpad').className = pinpad.open ? 'on' : '';
+  }
+  function closePin() {
+    pinpad.open = false;
+    pinpad.done = null;
+    renderPin();
+  }
+  function pinKey(k) {
+    if (pinpad.busy) return;
+    if (k === KEY.back) return closePin();
+    var digit = k >= 48 && k <= 57 ? k - 48 : k >= 96 && k <= 105 ? k - 96 : -1;
+    if (digit !== -1) {
+      pinpad.digits[pinpad.at] = digit;
+      pinpad.picking = false;
+      pinpad.at++;
+    } else if (k === KEY.up || k === KEY.down) {
+      // Up and Down for a remote without number keys: the digit shown while it is chosen.
+      var cur = pinpad.digits[pinpad.at];
+      pinpad.digits[pinpad.at] = cur === undefined ? (k === KEY.up ? 1 : 9) : (cur + (k === KEY.up ? 1 : 9)) % 10;
+      pinpad.picking = true;
+    } else if (k === KEY.right && pinpad.digits[pinpad.at] !== undefined) { pinpad.at++; pinpad.picking = false; }
+    else if (k === KEY.left && pinpad.at > 0) { pinpad.at--; pinpad.picking = false; }
+    else if (k === KEY.ok && pinpad.digits[pinpad.at] !== undefined) { pinpad.at++; pinpad.picking = false; }
+    else return;
+    navTick();
+    if (pinpad.at < 4) return renderPin();
+    pinpad.at = 3;
+    renderPin();
+    pinEntered(pinpad.digits.join(''));
+  }
+  function pinEntered(code) {
+    if (pinpad.mode === 'set' && !pinpad.first) {
+      pinpad.first = code;
+      return pinReset(t('home.tv.pinAgain', 'The same PIN again'), '');
+    }
+    if (pinpad.mode === 'set' && code !== pinpad.first) {
+      pinpad.first = '';
+      return pinReset(t('home.tv.pinNew', 'Choose a PIN of four digits'), t('home.tv.pinDiffer', 'The two weren\u2019t the same. Choose again.'), true);
+    }
+    pinpad.busy = true;
+    postJson('/api/iptv/pin', { action: pinpad.mode, pin: code }, function (r) {
+      pinpad.busy = false;
+      if (!pinpad.open) return;
+      if (!r || !r.ok) {
+        var why = r && r.error === 'wait' ? t('home.tv.pinWait', 'Too many tries. Wait a minute.') : r && r.error === 'wrong' ? t('home.tv.pinWrong', 'That isn\u2019t the PIN.')
+          : t('home.tv.saveFailed', 'That didn\u2019t save');
+        return pinReset($('ppTitle').textContent, why, true);
+      }
+      pin.token = r.token;
+      pin.until = Date.now() + PIN_HOLD_MS;
+      var done = pinpad.done;
+      closePin();
+      if (done) done();
+      // Unlocked channels may preview now.
+      if (guide.open) renderGuide();
+    });
+  }
+
+  // Locked with the PIN, or unlocked: the PIN first, and a new one the first time.
+  function toggleLock(it) {
+    var go = function () {
+      postJson('/api/iptv/lineup', { action: 'lock', id: it.id, on: !it.locked, token: pin.token }, function (r) {
+        if (!r || !r.ok) return toast(it.name, t('home.tv.saveFailed', 'That didn\u2019t save'));
+        it.locked = !it.locked;
+        toast(it.name, it.locked ? t('home.tv.lockedNow', 'Locked: it asks for the PIN') : t('home.tv.unlockedNow', 'No longer locked'));
+        if (lmenu.open) renderListMenu();
+      });
+    };
+    if (unlocked()) return go();
+    postJson('/api/iptv/pin', { action: 'status' }, function (r) {
+      if (!r || !r.ok) return toast(it.name, t('home.tv.saveFailed', 'That didn\u2019t save'));
+      askPin(r.set ? 'check' : 'set', go);
     });
   }
 
@@ -5050,8 +5192,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var lists = tvLineup.lists;
     if (k === KEY.back || k === KEY.yellow) { closeListMenu(); return true; }
     if (k === KEY.up) lmenu.row = Math.max(0, lmenu.row - 1);
-    else if (k === KEY.down) lmenu.row = Math.min(lists.length, lmenu.row + 1);
+    else if (k === KEY.down) lmenu.row = Math.min(lists.length + 1, lmenu.row + 1);
     else if (k === KEY.ok) {
+      if (lmenu.row === lists.length + 1) { toggleLock(lmenu.it); return true; }
       if (lmenu.row < lists.length) {
         var l = lists[lmenu.row];
         setInList(l, '', l.ids.indexOf(lmenu.it.id) === -1);
@@ -6180,6 +6323,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // OK or Back held repeats on webOS: the sound is made once, at the first press.
     if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !adder.typing) { okSoundDown = true; navTick(); }
     if (e.keyCode === KEY.back && !backSoundDown) { backSoundDown = true; navTick(); }
+    if (pinpad.open) {
+      e.preventDefault();
+      if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
+      if (e.keyCode === KEY.ok) { if (pinpad.okDown) return; pinpad.okDown = true; }
+      return pinKey(e.keyCode);
+    }
     if (player.open) {
       e.preventDefault();
       // OK held repeats on webOS: acted on once, at its first press.
@@ -6268,7 +6417,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function onKeyUp(e) {
     if (e.keyCode === KEY.back) { backDown = false; backSoundDown = false; return; }
-    if (e.keyCode === KEY.ok) { okSoundDown = false; finder.okDown = false; player.okDown = false; adder.okDown = false; guide.okDown = false; }
+    if (e.keyCode === KEY.ok) { okSoundDown = false; finder.okDown = false; player.okDown = false; adder.okDown = false; guide.okDown = false; pinpad.okDown = false; }
     if (player.open || adder.open || guide.open) return;
     if (e.keyCode !== KEY.ok || !okDownAt) return;
     e.preventDefault();
@@ -6351,6 +6500,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!data || !layout || layoutBusy) return;
     if (pointerOff()) return clickAsOk();
     if (player.open) return playerClick(e.target);
+    if (pinpad.open) return;
     if (lmenu.open) return listMenuClick(e.target);
     if (guide.open) return guideClick(e.target);
     if (adder.open) return adderClick(e.target);
