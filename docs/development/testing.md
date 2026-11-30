@@ -683,7 +683,8 @@ once, one already started or malformed refused, kept 0600 over a restart,
 said once a minute before the start, and one whose programme ended unseen
 dropped unsaid.
 
-`test-iptv-recordings.js` runs recordings with the real worker and curl
+`test-iptv-recordings.js` checks that every node worker in `server/lib` is in
+`tvwebctl`'s list of children the watchdog leaves alone, and runs recordings with the real worker and curl
 against a local provider and a folder for a stick: a programme on now written
 at once, through a dropped download, one at a time; an ended programme, a
 channel without MPEG-TS and a missing stick refused; a second part at the

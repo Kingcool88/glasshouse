@@ -13,6 +13,22 @@ var recordings = require('../server/lib/iptv-recordings');
 
 console.log('Running test-iptv-recordings.js ...');
 
+/*
+ * The watchdog (tvwebctl) kills a child of the server that still runs node,
+ * as one stuck between fork and exec does, unless its command line is one it
+ * knows: a worker missing from that list is killed seconds in, as recordings
+ * were on a TV. Every node worker the server starts must be in it.
+ */
+var watch = fs.readFileSync(path.join(__dirname, '../server/tvwebctl'), 'utf8');
+var known = /case "\$cmd" in ([^)]*)\) continue/.exec(watch);
+assert.ok(known, 'the watchdog\'s list of workers');
+var patterns = known[1].split('|').map(function (g) { return new RegExp('^' + g.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); });
+fs.readdirSync(path.join(__dirname, '../server/lib')).filter(function (n) { return /worker\.js$/.test(n); }).forEach(function (n) {
+  var cmd = 'node --max_old_space_size=16 /var/lib/tvweb/lib/' + n + ' ';
+  assert.ok(patterns.some(function (re) { return re.test(cmd); }), n + ' is not in tvwebctl\'s list of workers: the watchdog would kill it');
+});
+console.log('  ✓ every node worker is one the watchdog leaves alone');
+
 var curl = ['/usr/bin/curl', '/usr/local/bin/curl', '/opt/homebrew/bin/curl'].filter(function (p) { return fs.existsSync(p); })[0];
 if (!curl) {
   console.log('  - skipped: needs curl');
