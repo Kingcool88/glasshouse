@@ -747,6 +747,22 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gc i{display:block;font-style:normal;font-size:17px;color:#6b665e;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
 .gc.none b{font-weight:400;color:#6b665e}
+/* Multiview: two channels side by side, or up to four in a square, each in a <video> of its own. */
+#multi{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:7;background:#000;display:none}
+#multi.on{display:block}
+.mv{position:absolute;background:#050505;overflow:hidden}
+/* The frame of the tile in focus, over its picture. */
+.mv .mvRing{position:absolute;left:0;top:0;right:0;bottom:0;border:3px solid transparent;-webkit-transition:border-color .12s;transition:border-color .12s;pointer-events:none}
+.mv.focus .mvRing{border-color:#ece7df}
+.mv video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000}
+.mv .mvName{position:absolute;left:0;right:0;bottom:0;padding:44px 26px 16px;font-size:26px;background:linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,0));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;-webkit-transition:opacity .2s;transition:opacity .2s}
+.mv .mvName small{font-size:20px;color:#a39d93;margin-left:16px}
+#multi.labels .mvName,.mv.failed .mvName{opacity:1}
+.mv .mvMsg{position:absolute;left:0;right:0;top:42%;text-align:center;font-size:24px;color:#a39d93;padding:0 30px;display:none}
+.mv.failed .mvMsg,.mv.waiting .mvMsg{display:block}
+#mvHint{position:absolute;left:0;right:0;top:18px;text-align:center;font-size:21px;color:#a39d93;text-shadow:0 1px 8px #000;opacity:0;-webkit-transition:opacity .2s;transition:opacity .2s}
+#multi.labels #mvHint{opacity:1}
 /* The PIN, over everything: four digits from the number keys, or Up and Down. */
 #pinpad{position:absolute;left:0;top:0;right:0;bottom:0;z-index:8;background:rgba(0,0,0,.88);display:none;text-align:center;padding-top:300px}
 #pinpad.on{display:block}
@@ -890,6 +906,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     <div id="gBody"></div>
     <div id="gNow"></div>
   </section>
+
+  <section id="multi"><div id="mvTiles"></div><div id="mvHint" data-t="home.tv.multiHint">Arrows choose the sound. OK watches it full screen. Red takes it out. Back closes.</div></section>
 
   <section id="pinpad">
     <h3 id="ppTitle">&mdash;</h3>
@@ -2850,6 +2868,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Off screen: the stream lets go of the provider at once (an account may
   // allow one), and Home goes dark so that it comes back dark and fades in.
   function leaveScreen() {
+    if (multi.open) closeMulti();
     if (player.open) closePlayer();
     if (guide.open) closeGuide();
     stopPreview();
@@ -5166,6 +5185,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function listMenuRows() {
     var it = lmenu.it, rows = [];
     if (lmenu.prog) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }) });
+    if (playable(it)) rows.push({ kind: 'multi', on: multi.picks.indexOf(it.id) !== -1, label: t('home.tv.multiRow', 'In multiview') });
+    if (multi.picks.length >= 2) rows.push({ kind: 'multi-open', add: true, label: t('home.tv.multiOpen', 'Open multiview ({n} channels)', { n: multi.picks.length }) });
     tvLineup.lists.forEach(function (l) { rows.push({ kind: 'list', list: l, on: l.ids.indexOf(it.id) !== -1, label: l.name }); });
     rows.push({ kind: 'new', add: true, label: t('home.tv.listNew', 'New list\u2026') });
     rows.push({ kind: 'lock', on: !!it.locked, label: t('home.tv.lockRow', 'Locked with the PIN') });
@@ -5324,6 +5345,231 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     });
   }
 
+  /*
+   * Multiview: two to four channels at once, each in a <video> of its own
+   * played by the TV's own player, the sound from the one in focus. Chosen
+   * with the Yellow menu's "In multiview" row. How many pictures a TV can
+   * decode at once, and how many streams the account allows, differ: a tile
+   * that does not play says so and is tried again a few times, and what each
+   * did goes to the log (stream events multi-playing and multi-failed).
+   */
+  var MULTI_MAX = 4, MULTI_RETRIES = 3, MULTI_RETRY_MS = 4000, MULTI_START_MS = 15000, MULTI_LABEL_MS = 6000;
+  var multi = { open: false, okDown: false, picks: [], tiles: [], focus: 0, leaseTimer: null, labelTimer: null, fromGuide: null };
+
+  function multiPick(it) {
+    var at = multi.picks.indexOf(it.id);
+    var add = function () {
+      multi.picks.push(it.id);
+      toast(it.name, multi.picks.length < 2 ? t('home.tv.multiOne', 'In multiview. Choose one more channel to open it.')
+        : t('home.tv.multiMore', 'In multiview: {n} channels. Open it from this menu.', { n: multi.picks.length }));
+      if (lmenu.open) renderListMenu();
+    };
+    if (at !== -1) {
+      multi.picks.splice(at, 1);
+      return lmenu.open && renderListMenu();
+    }
+    if (multi.picks.length >= MULTI_MAX) return toast(it.name, t('home.tv.multiFull', 'Multiview shows {n} channels at most', { n: MULTI_MAX }));
+    // A locked channel only with the PIN.
+    if (lockedNow(it)) return askPin('check', add);
+    add();
+  }
+
+  // Side by side for two; a square of four places for three and four.
+  function multiPlace(i, n) {
+    if (n <= 2) return { left: i * 960, top: 270, width: 960, height: 540 };
+    return { left: (i % 2) * 960, top: Math.floor(i / 2) * 540, width: 960, height: 540 };
+  }
+
+  function openMulti() {
+    var byId = {};
+    lineupItems().forEach(function (it) { byId[it.id] = it; });
+    var items = multi.picks.map(function (id) { return byId[id]; }).filter(function (it) { return it && !lockedNow(it); });
+    if (items.length < 2) return toast(t('home.tv.multi', 'Multiview'), t('home.tv.multiNeed', 'Choose at least two channels'));
+    multi.fromGuide = guide.open ? { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: 0, id: (guide.list[guide.row] || items[0]).id } : null;
+    if (player.open) closePlayer();
+    if (guide.open) { guide.open = false; }
+    stopPreview();
+    stopTvStream();
+    wallVideoYield();
+    multi.open = true;
+    multi.focus = 0;
+    var box = $('mvTiles');
+    box.innerHTML = '';
+    multi.tiles = items.map(function (it, i) {
+      var el = document.createElement('div'), place = multiPlace(i, items.length);
+      el.className = 'mv waiting';
+      el.setAttribute('data-mv', String(i));
+      el.style.left = place.left + 'px';
+      el.style.top = place.top + 'px';
+      el.style.width = place.width + 'px';
+      el.style.height = place.height + 'px';
+      el.innerHTML = '<video playsinline></video><div class="mvMsg"></div><div class="mvName"></div><div class="mvRing"></div>';
+      box.appendChild(el);
+      var tile = { it: it, el: el, video: el.querySelector('video'), tries: 0, gen: 0, timer: null, playing: false };
+      el.querySelector('.mvName').textContent = it.name;
+      return tile;
+    });
+    $('multi').className = 'on labels';
+    stageClass();
+    multi.tiles.forEach(function (tile) { multiStart(tile); });
+    multiFocus();
+    multiLabels();
+    clearInterval(multi.leaseTimer);
+    var lease = function () { postJson('/api/iptv/lease', { on: true, full: true, open: true }); };
+    lease();
+    multi.leaseTimer = setInterval(lease, 60000);
+    postJson('/api/iptv/event', { event: 'multi-open', full: true, tries: items.length });
+  }
+
+  function multiMsg(tile, text, failed) {
+    tile.el.querySelector('.mvMsg').textContent = text || '';
+    tile.el.className = 'mv' + (failed ? ' failed' : text ? ' waiting' : '') + (multi.tiles[multi.focus] === tile ? ' focus' : '');
+  }
+
+  function multiStart(tile) {
+    var gen = ++tile.gen, it = tile.it, v = tile.video;
+    clearTimeout(tile.timer);
+    tile.playing = false;
+    multiMsg(tile, t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
+    var fail = function (code) {
+      if (gen !== tile.gen || !multi.open) return;
+      tile.playing = false;
+      clearTimeout(tile.timer);
+      v.onplaying = v.onerror = v.onended = null;
+      try { v.pause(); } catch (e) {}
+      v.removeAttribute('src');
+      try { v.load(); } catch (e2) {}
+      postJson('/api/iptv/event', { event: 'multi-failed', pl: it.pl, key: it.key, full: true, tries: tile.tries, code: code });
+      if (tile.tries++ < MULTI_RETRIES) {
+        multiMsg(tile, t('home.tv.reconnecting', 'Reconnecting to {name}', { name: it.name }));
+        tile.timer = setTimeout(function () { if (gen === tile.gen && multi.open) multiStart(tile); }, MULTI_RETRY_MS);
+        return;
+      }
+      multiMsg(tile, t('home.tv.multiFailed', 'Not playing here. The TV or the account may not allow this many at once.'), true);
+    };
+    getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
+      if (gen !== tile.gen || !multi.open) return;
+      if (!r || !r.ok || !r.url) return fail(0);
+      v.muted = multi.tiles[multi.focus] !== tile;
+      v.onplaying = function () {
+        if (gen !== tile.gen) return;
+        clearTimeout(tile.timer);
+        if (!tile.playing) postJson('/api/iptv/event', { event: 'multi-playing', pl: it.pl, key: it.key, full: true, tries: tile.tries, size: v.videoWidth ? v.videoWidth + 'x' + v.videoHeight : undefined });
+        tile.playing = true;
+        tile.tries = 0;
+        multiMsg(tile, '');
+      };
+      v.onerror = function () { fail(v.error ? v.error.code : 0); };
+      // A live stream has no end: one that ends was closed by the provider.
+      v.onended = function () { fail(-1); };
+      tile.timer = setTimeout(function () { fail(-2); }, MULTI_START_MS);
+      v.src = r.url;
+      v.load();
+      var played = v.play();
+      if (played && played.then) played.then(null, function () {});
+    });
+  }
+
+  function multiStop(tile) {
+    tile.gen++;
+    clearTimeout(tile.timer);
+    var v = tile.video;
+    v.onplaying = v.onerror = v.onended = null;
+    try { v.pause(); } catch (e) {}
+    v.removeAttribute('src');
+    try { v.load(); } catch (e2) {}
+  }
+
+  // The sound is the tile's in focus.
+  function multiFocus() {
+    multi.tiles.forEach(function (tile, i) {
+      tile.video.muted = i !== multi.focus;
+      tile.el.className = tile.el.className.replace(/ ?\bfocus\b/, '') + (i === multi.focus ? ' focus' : '');
+    });
+  }
+
+  // The names and the keys, for a moment after each key.
+  function multiLabels() {
+    $('multi').className = 'on labels';
+    clearTimeout(multi.labelTimer);
+    multi.labelTimer = setTimeout(function () { if (multi.open) $('multi').className = 'on'; }, MULTI_LABEL_MS);
+  }
+
+  function closeMulti(then) {
+    if (!multi.open) return;
+    multi.open = false;
+    multi.tiles.forEach(multiStop);
+    multi.tiles = [];
+    $('mvTiles').innerHTML = '';
+    $('multi').className = '';
+    clearInterval(multi.leaseTimer);
+    clearTimeout(multi.labelTimer);
+    postJson('/api/iptv/lease', { on: false, full: false, open: false });
+    wallVideoResume();
+    stageClass();
+    var back = multi.fromGuide;
+    multi.fromGuide = null;
+    if (then) return then();
+    if (back) {
+      var it = null;
+      lineupItems().forEach(function (x) { if (x.id === back.id) it = x; });
+      if (it) return guideReturn(back, it);
+    }
+    render();
+    renderNow();
+  }
+
+  function multiKey(k) {
+    var n = multi.tiles.length, f = multi.focus, tile = multi.tiles[f];
+    multiLabels();
+    if (k === KEY.back || k === KEY.stop) return closeMulti();
+    if (k === KEY.left || k === KEY.right) {
+      if (n <= 2) multi.focus = (f + 1) % n;
+      else {
+        var side = f % 2 === 0 ? f + 1 : f - 1;
+        if (side < n) multi.focus = side;
+      }
+    } else if (k === KEY.up || k === KEY.down) {
+      var other = f < 2 ? f + 2 : f - 2;
+      if (n > 2 && other < n) multi.focus = other;
+    } else if (k === KEY.ok) {
+      // The one in focus full screen, in the player; the others end.
+      var it = tile.it;
+      return closeMulti(function () { openPlayer(it); });
+    } else if (k === KEY.red) {
+      // Taken out: with one left, that one plays full screen.
+      var at = multi.picks.indexOf(tile.it.id);
+      if (at !== -1) multi.picks.splice(at, 1);
+      if (n <= 2) {
+        var last = multi.tiles[f === 0 ? 1 : 0].it;
+        return closeMulti(function () { openPlayer(last); });
+      }
+      multiStop(tile);
+      tile.el.parentNode.removeChild(tile.el);
+      multi.tiles.splice(f, 1);
+      multi.focus = Math.min(f, multi.tiles.length - 1);
+      multi.tiles.forEach(function (x, i) {
+        var place = multiPlace(i, multi.tiles.length);
+        x.el.setAttribute('data-mv', String(i));
+        x.el.style.left = place.left + 'px';
+        x.el.style.top = place.top + 'px';
+      });
+    } else return;
+    if (multi.focus !== f) navTick();
+    multiFocus();
+  }
+
+  // A click on a tile gives it the sound; on the one with it, plays it full screen.
+  function multiClick(target) {
+    while (target && target !== document.body && !(target.getAttribute && target.getAttribute('data-mv') !== null)) target = target.parentNode;
+    if (!target || target === document.body) return multiLabels();
+    var i = +target.getAttribute('data-mv');
+    if (i === multi.focus) return multiKey(KEY.ok);
+    multi.focus = i;
+    multiFocus();
+    multiLabels();
+  }
+
   // A click on a row is OK on it; one off the menu closes it.
   function listMenuClick(target) {
     if (!within(target, 'lmenu')) return closeListMenu();
@@ -5361,6 +5607,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     else if (k === KEY.ok) {
       if (!row) return true;
       if (row.kind === 'record') toggleRecording(lmenu.it, lmenu.prog);
+      else if (row.kind === 'multi') multiPick(lmenu.it);
+      else if (row.kind === 'multi-open') { closeListMenu(); openMulti(); }
       else if (row.kind === 'lock') toggleLock(lmenu.it);
       else if (row.kind === 'list') setInList(row.list, '', !row.on);
       else {
@@ -6496,6 +6744,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (e.keyCode === KEY.ok) { if (pinpad.okDown) return; pinpad.okDown = true; }
       return pinKey(e.keyCode);
     }
+    if (multi.open) {
+      e.preventDefault();
+      if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
+      if (e.keyCode === KEY.ok) { if (multi.okDown) return; multi.okDown = true; }
+      return multiKey(e.keyCode);
+    }
     if (player.open) {
       e.preventDefault();
       // OK held repeats on webOS: acted on once, at its first press.
@@ -6584,7 +6838,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function onKeyUp(e) {
     if (e.keyCode === KEY.back) { backDown = false; backSoundDown = false; return; }
-    if (e.keyCode === KEY.ok) { okSoundDown = false; finder.okDown = false; player.okDown = false; adder.okDown = false; guide.okDown = false; pinpad.okDown = false; }
+    if (e.keyCode === KEY.ok) { okSoundDown = false; finder.okDown = false; player.okDown = false; adder.okDown = false; guide.okDown = false; pinpad.okDown = false; multi.okDown = false; }
     if (player.open || adder.open || guide.open) return;
     if (e.keyCode !== KEY.ok || !okDownAt) return;
     e.preventDefault();
@@ -6668,6 +6922,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (pointerOff()) return clickAsOk();
     if (player.open) return playerClick(e.target);
     if (pinpad.open) return;
+    if (multi.open) return multiClick(e.target);
     if (lmenu.open) return listMenuClick(e.target);
     if (guide.open) return guideClick(e.target);
     if (adder.open) return adderClick(e.target);
