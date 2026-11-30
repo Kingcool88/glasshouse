@@ -5191,6 +5191,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * is up as a long press would not: both come as their own events.
    */
   var OK_MENU_MS = 550;
+  // Repeats of a held OK come faster than this; a second press seldom does.
+  var OK_REPEAT_MS = 450, okPressedAt = 0;
   var okHeld = { timer: null, short: null };
   function okHold(short, long) {
     clearTimeout(okHeld.timer);
@@ -5433,6 +5435,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         it.locked = !it.locked;
         toast(it.name, it.locked ? t('home.tv.lockedNow', 'Locked: it asks for the PIN') : t('home.tv.unlockedNow', 'No longer locked'));
         if (lmenu.open) renderListMenu();
+        // Its mark by the name, at once.
+        if (guide.open) renderGuide();
       });
     };
     if (unlocked()) return go();
@@ -6852,6 +6856,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // OK or Back held repeats on webOS: the sound is made once, at the first press.
     if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !adder.typing) { okSoundDown = true; navTick(); }
     if (e.keyCode === KEY.back && !backSoundDown) { backSoundDown = true; navTick(); }
+    /*
+     * OK held repeats on webOS, and one press can outlast the view it was
+     * for: the PIN's last digit closed the pad, and the same press, still
+     * down, was OK on the menu's row under it, which took the lock off again
+     * (a C6). A repeat is an OK within OK_REPEAT_MS of the last, with no
+     * release between; by time as well, as a keyboard's Enter has no release.
+     */
+    var okRepeat = false;
+    if (e.keyCode === KEY.ok) {
+      okRepeat = okPressedAt > 0 && Date.now() - okPressedAt < OK_REPEAT_MS;
+      okPressedAt = Date.now();
+    }
+    if (okRepeat && (pinpad.open || multi.open || player.open || guide.open || (lmenu.open && !lmenu.typing))) { e.preventDefault(); return; }
     if (pinpad.open) {
       e.preventDefault();
       if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
@@ -6970,6 +6987,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (e.keyCode === KEY.ok) {
       okSoundDown = false; finder.okDown = false; player.okDown = false; adder.okDown = false; guide.okDown = false; pinpad.okDown = false; multi.okDown = false;
       lmenu.okDown = false;
+      okPressedAt = 0;
       okRelease();
     }
     if (player.open || adder.open || guide.open) return;

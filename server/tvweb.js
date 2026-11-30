@@ -2489,8 +2489,14 @@ function releaseUnloadedHome() {
 var REMINDER_ASK = 'iptv-reminder';
 var reminderAsked = null;
 function askReminder(r) {
-  if (!pictureOn || (askQuestion.busy && askQuestion.busy())) {
-    console.log('iptv: reminder for ' + r.id + ' not asked: ' + (pictureOn ? 'another question is up' : 'the screen is off'));
+  /*
+   * The TV on, as live state has it: pictureOn is known only from the first
+   * change of power state after the server starts, so a reminder after an
+   * update or a restart was taken for one with the screen off (a C6).
+   */
+  var tvOn = !liveState || (liveState.state.snapshot().power || {}).systemOn !== false;
+  if (!tvOn || (askQuestion.busy && askQuestion.busy())) {
+    console.log('iptv: reminder for ' + r.id + ' not asked: ' + (tvOn ? 'another question is up' : 'the TV is off'));
     return;
   }
   reminderAsked = r;
