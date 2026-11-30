@@ -140,7 +140,7 @@ function homeTvPinHtml() {
   const desc = p.set && p.locked === 1
     ? t('home.tv.pinSetDescOne', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.')
     : p.set ? t('home.tv.pinSetDesc', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.', { n: p.locked })
-    : t('home.tv.pinNoneDesc', 'Yellow on a channel in Glasshouse Home’s guide can lock it: the TV then asks for a PIN, chosen there, before playing it.');
+    : t('home.tv.pinNoneDesc2', 'The menu on a channel in Glasshouse Home’s guide (OK held, or Yellow) can lock it: the TV then asks for a PIN, chosen there, before playing it.');
   return `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pinTitle', 'PIN lock'))}</div>
       <div class="prot-desc">${esc(desc)}</div></div>
@@ -166,7 +166,7 @@ function homeTvOwnHtml() {
   const state = r => ({ recording: t('home.tv.recStateOn', 'Recording now'), scheduled: t('home.tv.recStateSet', 'To be recorded'), done: t('home.tv.recStateDone', 'Recorded'),
     cut: t('home.tv.recStateCut', 'Recorded in part') }[r.state] || (r.error === 'missed' ? t('home.tv.recStateMissed', 'Missed: the TV was off') : t('home.tv.recStateFailed', 'Not recorded')));
   const size = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB';
-  return section(t('home.tv.own.lists', 'Lists'), t('home.tv.own.listsDesc', 'Your own lists of channels, made with Yellow in Glasshouse Home’s guide. They are tabs in the guide and pages of the channel list.'),
+  return section(t('home.tv.own.lists', 'Lists'), t('home.tv.own.listsDesc2', 'Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.'),
       o.lists.map(l => line(t('home.tv.own.list', '{name} ({n})', { name: l.name, n: l.ids.length }),
         btn(t('home.tv.own.rename', 'Rename'), `homeTvOwnAct('list-name', '${jsq(l.id)}')`) + btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('list-remove', '${jsq(l.id)}')`)))) +
     section(t('home.tv.own.reminders', 'Reminders'), t('home.tv.own.remindersDesc', 'The TV asks a minute before each starts, with Watch.'),

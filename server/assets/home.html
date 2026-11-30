@@ -2874,6 +2874,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Off screen: the stream lets go of the provider at once (an account may
   // allow one), and Home goes dark so that it comes back dark and fades in.
   function leaveScreen() {
+    // Home left for an app, an input or standby: locked channels ask for the PIN again.
+    pin.token = '';
+    if (pinpad.open) closePin();
     if (multi.open) closeMulti();
     if (player.open) closePlayer();
     if (guide.open) closeGuide();
@@ -3753,7 +3756,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // in seconds; resume: where it stopped; presses: left and right in a row.
     catchup: null,
     // prevId: the channel watched before this one, for Red; lastId: the one last full screen, kept over closes.
-    prevId: '', lastId: '' };
+    prevId: '', lastId: '',
+    // pickGroup: the channel list showing its groups, gcol the one in focus.
+    pickGroup: false, gcol: 0 };
+  // The channel last watched full screen, kept on the TV: the guide opens on it, and Previous channel goes to it.
+  var LAST_KEY = 'gh-iptv-last';
+  try { player.lastId = window.localStorage.getItem(LAST_KEY) || ''; } catch (e) {}
   var BAND_MS = 5000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
   var zapTimer = null;
 
@@ -3944,7 +3952,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!player.open) return;
     var it = playerChannel();
     var back = toGuide ? player.fromGuide : null;
-    if (it) player.lastId = it.id;
+    if (it) { player.lastId = it.id; try { window.localStorage.setItem(LAST_KEY, it.id); } catch (e) {} }
     player.fromGuide = null;
     player.open = false;
     player.list = false;
@@ -4232,6 +4240,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     player.group = Math.max(0, player.groups.indexOf(sectionOf(playerChannel())));
     player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
     player.list = true;
+    player.pickGroup = false;
     renderList();
     // The band and the list are not shown together.
     clearTimeout(player.bandTimer);
@@ -4241,6 +4250,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function closeList() {
     player.list = false;
+    player.pickGroup = false;
     clearTimeout(player.listTimer);
     $('player').className = '';
   }
@@ -4252,7 +4262,28 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // Seven channels are drawn, the focus on the middle one. At either end of the section the list stops and the focus moves instead.
   var LIST_ROWS = 7, LIST_MIDDLE = 3;
+  /*
+   * Left in the channel list: its groups (the lineup's sections and the
+   * owner's lists), to go to one without paging through them. OK or Right
+   * shows that group's channels; Left or Back goes back to the channels.
+   */
+  function renderGroupPick() {
+    $('clGroup').textContent = t('home.tv.groups', 'Groups');
+    $('clCount').textContent = '';
+    var html = '', n = player.groups.length;
+    var from = Math.max(0, Math.min(player.gcol - LIST_MIDDLE, n - LIST_ROWS));
+    player.groups.slice(from, from + LIST_ROWS).forEach(function (g, k) {
+      var i = from + k, own = ownList(g);
+      var count = own ? inList(own, player.items).length : player.items.filter(function (it) { return sectionOf(it) === g; }).length;
+      html += '<div class="cl' + (i === player.gcol ? ' focus' : '') + (i === player.group ? ' on' : '') + '" data-lg="' + i + '">' +
+        '<div class="n"></div><div class="c"><div class="nm">' + esc(sectionName(g)) + '</div><div class="pg">' +
+        esc(count === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: count })) + '</div></div></div>';
+    });
+    $('clItems').innerHTML = html;
+  }
+
   function renderList() {
+    if (player.pickGroup) return renderGroupPick();
     var list = groupItems(), g = player.groups[player.group];
     $('clGroup').textContent = sectionName(g);
     $('clCount').innerHTML = (player.groups.length > 1 ? '<i>‹</i>' : '') +
@@ -4309,6 +4340,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (k === KEY.back) {
       if (player.digits) return clearDigits();
+      if (player.list && player.pickGroup) { player.pickGroup = false; return renderList(); }
       if (player.list) return closeList();
       // Back closes the band as it closes the list, and leaves for Home only with neither open.
       if (/\bband\b/.test($('player').className)) return toggleBand();
@@ -4334,11 +4366,27 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (k === KEY.yellow && !player.list && tvStream.switchable && tvStream.item === playerChannel()) return switchFormat();
     if ((k === KEY.green || k === KEY.blue) && !player.list && tvStream.item === playerChannel()) return nextTrack(k === KEY.green ? 'audio' : 'text');
     if (k === KEY.red && !player.list) return previousChannel();
+    if (player.list && player.pickGroup) {
+      listIdle();
+      var was = player.gcol;
+      if (k === KEY.up) player.gcol = Math.max(0, player.gcol - 1);
+      else if (k === KEY.down) player.gcol = Math.min(player.groups.length - 1, player.gcol + 1);
+      else if (k === KEY.ok || k === KEY.right) {
+        // That group's channels, on the one playing if it is among them.
+        player.group = player.gcol;
+        player.pickGroup = false;
+        player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
+        navTick();
+      } else if (k === KEY.left) { player.pickGroup = false; navTick(); }
+      if (player.gcol !== was) navTick();
+      return renderList();
+    }
     if (player.list) {
       listIdle();
       var list = groupItems(), listAt = player.group + '|' + player.lcol;
       if (k === KEY.up) player.lcol = Math.max(0, player.lcol - 1);
       else if (k === KEY.down) player.lcol = Math.min(list.length - 1, player.lcol + 1);
+      else if (k === KEY.left && player.groups.length > 1) { player.pickGroup = true; player.gcol = player.group; navTick(); }
       else if (k === KEY.right) { navTick(); return closeList(); }
       else if (k === KEY.ok) {
         var pick = list[player.lcol];
@@ -4562,7 +4610,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // The channel list's row under the pointer is the focus.
   function playerPointer(target) {
-    if (!player.list) return;
+    if (!player.list || player.pickGroup) return;
     var row = target;
     while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
     if (!row || row === document.body || +row.getAttribute('data-l') === player.lcol) return;
@@ -4578,6 +4626,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function playerClick(target) {
     var row = target;
     while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
+    if (row && row !== document.body && player.list && player.pickGroup) {
+      player.gcol = +row.getAttribute('data-lg');
+      return playerKey(KEY.ok);
+    }
     if (row && row !== document.body && player.list) {
       player.lcol = +row.getAttribute('data-l');
       return playerKey(KEY.ok);
@@ -4642,6 +4694,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function openGuide(fromId, keepRead) {
     var all = guideAll();
     if (!all.length) return;
+    // Opened on no channel in particular: on the one last watched.
+    if (!fromId && player.lastId) fromId = player.lastId;
     stopPreview();
     guide.open = true;
     guide.tabs = false;
@@ -5277,6 +5331,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!player.catchup) rows.push({ kind: 'p-list', label: t('home.tv.menuList', 'Channel list') });
       return rows;
     }
+    if (lmenu.kind === 'groups') {
+      return guide.groups.map(function (g, i) {
+        return { kind: 'group', group: i, on: i === guide.group,
+          label: i === 0 ? t('home.tv.guideAll', 'All') : g === '*' ? t('home.tv.guideFavourites', 'Favourites') : g === REC_TAB ? t('home.tv.recordings', 'Recordings') : sectionName(g) };
+      });
+    }
+    // First: another group, without going up to the tabs.
+    if (guide.groups.length > 1) rows.push({ kind: 'groups', add: true, label: t('home.tv.menuGroups', 'Groups\u2026') });
     if (lmenu.prog) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }) });
     if (playable(it)) rows.push({ kind: 'multi', on: multi.picks.indexOf(it.id) !== -1, label: t('home.tv.multiRow', 'In multiview') });
     if (multi.picks.length >= 2) rows.push({ kind: 'multi-open', add: true, label: t('home.tv.multiOpen', 'Open multiview ({n} channels)', { n: multi.picks.length }) });
@@ -5293,7 +5355,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function renderListMenu() {
     var rows = listMenuRows();
     lmenu.row = Math.max(0, Math.min(lmenu.row, rows.length - 1));
-    $('lmTitle').textContent = lmenu.kind === 'rec' ? lmenu.rec.title : lmenu.it.name;
+    $('lmTitle').textContent = lmenu.kind === 'rec' ? lmenu.rec.title : lmenu.kind === 'groups' ? t('home.tv.groups', 'Groups') : lmenu.it.name;
     $('lmSub').style.visibility = lmenu.kind === 'guide' ? '' : 'hidden';
     $('lmItems').innerHTML = rows.map(function (r, i) {
       return '<div class="lm' + (r.on ? ' in' : '') + (r.add ? ' add' : '') + (i === lmenu.row && !lmenu.typing ? ' focus' : '') + '" data-lm="' + i + '">' + esc(r.label) + '</div>';
@@ -5433,6 +5495,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       postJson('/api/iptv/lineup', { action: 'lock', id: it.id, on: !it.locked, token: pin.token }, function (r) {
         if (!r || !r.ok) return toast(it.name, t('home.tv.saveFailed', 'That didn\u2019t save'));
         it.locked = !it.locked;
+        // A lock just set is in force at once: the PIN given to set it does not also open it.
+        if (it.locked) pin.token = '';
         toast(it.name, it.locked ? t('home.tv.lockedNow', 'Locked: it asks for the PIN') : t('home.tv.unlockedNow', 'No longer locked'));
         if (lmenu.open) renderListMenu();
         // Its mark by the name, at once.
@@ -5722,6 +5786,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         else if (row.kind === 'p-text') nextTrack('text');
         else if (row.kind === 'p-format') switchFormat();
         else if (row.kind === 'p-list') openList();
+        return true;
+      }
+      if (row.kind === 'groups') {
+        lmenu.kind = 'groups';
+        lmenu.row = guide.group;
+        renderListMenu();
+        return true;
+      }
+      if (row.kind === 'group') {
+        closeListMenu();
+        guideSetGroup(row.group);
+        guide.tabs = false;
+        renderGuide();
         return true;
       }
       if (row.kind === 'record') toggleRecording(lmenu.it, lmenu.prog);
