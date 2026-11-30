@@ -934,7 +934,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   };
   var LG_HOME_TILE = 'lg-home';
   // The remote's keys as webOS reports them to a page.
-  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, red: 403, green: 404, yellow: 405,
+  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, red: 403, green: 404, yellow: 405, blue: 406,
     chUp: 33, chDown: 34, info: 457, play: 415, pause: 19, stop: 413 };
   // The Internet TV row's last tile while it has channels: the guide.
   var GUIDE_TILE = 'iptv-guide';
@@ -3929,7 +3929,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('bdFmt').innerHTML = (player.idx + 1 ? '<span>' + esc(t('home.tv.position', '{n} of {total}', { n: player.idx + 1, total: player.items.length })) + '</span>' : '') +
       (fmt.length ? '<span>' + esc(fmt.join('\u2002\u2002')) + '</span>' : '') +
       (tvStream.switchable && tvStream.item === it && tvStream.format ? '<span>' + esc(t('home.tv.playAs', 'Yellow: play as {format}', { format: otherFormat() })) + '</span>' : '') +
-      (tvStream.item === it && tsText() ? '<span>' + esc(tsText()) + '</span>' : '');
+      (tvStream.item === it && tsText() ? '<span>' + esc(tsText()) + '</span>' : '') +
+      (tracksHint() ? '<span>' + esc(tracksHint()) + '</span>' : '');
   }
 
   // Minutes and seconds, or hours too, for how long a pause can last and how far behind live.
@@ -4229,6 +4230,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (k === KEY.play) return tsPlay();
     if (k === KEY.stop) return tsBehindLive() ? askLive() : undefined;
     if (k === KEY.yellow && !player.list && tvStream.switchable && tvStream.item === playerChannel()) return switchFormat();
+    if ((k === KEY.green || k === KEY.blue) && !player.list && tvStream.item === playerChannel()) return nextTrack(k === KEY.green ? 'audio' : 'text');
     if (player.list) {
       listIdle();
       var list = groupItems(), listAt = player.group + '|' + player.lcol;
@@ -4258,6 +4260,38 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function otherFormat() { return tvStream.format === 'MPEG-TS' ? 'HLS' : 'MPEG-TS'; }
+
+  // A track's name: the stream's label, else its language, else its place.
+  function trackName(tr, i) {
+    return tr.label || (tr.lang ? tr.lang.toUpperCase() : '') || t('home.tv.trackN', 'Track {n}', { n: i + 1 });
+  }
+
+  /*
+   * Green: the next sound track; Blue: subtitles off, then each in turn.
+   * Only where the TV's own player lists them (lib/home-iptv createTracks).
+   */
+  function nextTrack(kind) {
+    if (!tvStream.playing) return;
+    var l = iptvPlayer.tracks();
+    if (kind === 'audio') {
+      var a = iptvPlayer.nextAudio();
+      if (a === -1) return toast(t('home.tv.sound', 'Sound'), t('home.tv.oneSound', 'This channel has one sound track here'));
+      return toast(t('home.tv.sound', 'Sound'), t('home.tv.trackOf', '{name} ({n} of {total})', { name: trackName(l.audio[a], a), n: a + 1, total: l.audio.length }));
+    }
+    var x = iptvPlayer.nextText();
+    if (x === null) return toast(t('home.tv.subtitles', 'Subtitles'), t('home.tv.noSubtitles', 'This channel has no subtitles here'));
+    toast(t('home.tv.subtitles', 'Subtitles'), x === -1 ? t('home.tv.subtitlesOff', 'Off') :
+      t('home.tv.trackOf', '{name} ({n} of {total})', { name: trackName(l.text[x], x), n: x + 1, total: l.text.length }));
+  }
+
+  // The band's hint for the tracks a stream has, where it has more than its own.
+  function tracksHint() {
+    if (!tvStream.playing || tvStream.item !== playerChannel()) return '';
+    var l = iptvPlayer.tracks(), parts = [];
+    if (l.audio.length > 1) parts.push(t('home.tv.greenSound', 'Green: sound'));
+    if (l.text.length) parts.push(t('home.tv.blueSubtitles', 'Blue: subtitles'));
+    return parts.join('\u2002\u2002');
+  }
 
   /*
    * A programme from a channel's archive (catch-up), from the guide. Pause
@@ -4333,7 +4367,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('bdBar').parentNode.style.visibility = '';
     var fmt = formatText();
     $('bdFmt').innerHTML = (fmt.length ? '<span>' + esc(fmt.join('\u2002\u2002')) + '</span>' : '') +
-      '<span>' + esc(t('home.tv.archiveKeys', 'Left and right: 30 s back and on')) + '</span>';
+      '<span>' + esc(t('home.tv.archiveKeys', 'Left and right: 30 s back and on')) + '</span>' +
+      (tracksHint() ? '<span>' + esc(tracksHint()) + '</span>' : '');
   }
 
   // Left and right: presses within a moment add up, then the picture moves there.
