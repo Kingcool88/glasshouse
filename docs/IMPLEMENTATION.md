@@ -285,6 +285,13 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   The length is the guide's and five minutes. Home plays it in the TV's own
   player, which seeks within an HLS archive; elsewhere a seek opens the
   address again from that minute.
+- **Search.** `/api/iptv/find` matches the lineup's channel names in the
+  server and the guide's programmes in the worker's `find` job, on the
+  interactive lane, a playlist at a time: every word of the query in the
+  title or description, folded to lower case without accents
+  (`iptv-parse.js` `fold`). It reads the day files of the lineup's channels
+  from now on, and back as far as a channel's archive. At most 20 on now,
+  25 to come and 15 from the archive; ids and times only, no link.
 - **The lineup** (`lib/iptv-lineup.js`, pure functions over `selection.json`)
   is sections in order: a group section names a provider group and the keys
   taken out of it, and the select job reads the group's channels afresh each

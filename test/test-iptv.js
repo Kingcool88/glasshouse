@@ -571,6 +571,30 @@ step('a programme from an Xtream channel\'s archive plays from its start in the 
   });
 });
 
+step('Home\'s search finds the lineup\'s channels by name and the guide\'s programmes by title, accents aside, with no link', function (done) {
+  iptv.search(xc, 'harbour sport 1', '', function (sr) {
+    var id = xc + ':' + sr.channels[0].key;
+    iptv.find('HARBOUR', function (r) {
+      assert.equal(r.ok, true);
+      assert.ok(r.channels.indexOf(id) !== -1, 'a channel by its name');
+      iptv.find('fülham', function (r2) {
+        var hit = r2.programmes.filter(function (p) { return p.title === 'Leeds v Fulham'; })[0];
+        assert.ok(hit, 'a programme by its title, whatever its accents');
+        assert.equal(hit.id, id);
+        assert.ok(hit.end > hit.start);
+        iptv.find('yesterday match', function (r3) {
+          assert.ok(r3.programmes.some(function (p) { return p.title === 'Yesterday\'s Match'; }), 'one gone by that the archive has');
+          assert.ok(!/canary|token|http/.test(JSON.stringify([r, r2, r3])), 'no link or login in the answer');
+          iptv.find('x', function (r4) {
+            assert.deepEqual(r4.programmes, [], 'one letter is not searched');
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
 step('an MPEG-TS channel is relayed for Home\'s own player, following the panel\'s redirect; an HLS one is not', function (done) {
   iptv.search(xc, 'harbour sport 1', '', function (s) {
     var c = s.channels[0];

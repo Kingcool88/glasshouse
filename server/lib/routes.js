@@ -1724,6 +1724,8 @@ function handleIptvRoute(req, res, u, pathname) {
       return iptvModule.browse(String(qs.pl || ''), qs.group === undefined ? null : String(qs.group), +qs.page || 0, reply, +qs.size || 0);
     }
     if (pathname === '/api/iptv/lineup') return reply(iptvModule.lineup());
+    // Home's search: channels and programmes from the guide, never a link.
+    if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);
     if (pathname === '/api/iptv/search') return iptvModule.search(String(qs.pl || ''), String(qs.q || ''), String(qs.group || ''), reply);
     if (pathname === '/api/iptv/guide') {
       var nn = iptvModule.nowNext();

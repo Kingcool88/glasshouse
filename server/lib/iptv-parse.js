@@ -517,6 +517,18 @@ XmltvReader.prototype.scan = function (final) {
 };
 
 // Ids and names compared loosely: case, spaces, dots and "HD" set aside.
+/*
+ * Search's own folding: lower case, accents off, so "malmo" finds "Malmö FF"
+ * and "Malmö" finds "MALMO".
+ */
+var FOLD = { a: /[\u00e0-\u00e5]/g, e: /[\u00e8-\u00eb]/g, i: /[\u00ec-\u00ef]/g, o: /[\u00f2-\u00f6\u00f8]/g, u: /[\u00f9-\u00fc]/g,
+  c: /\u00e7/g, n: /\u00f1/g, y: /[\u00fd\u00ff]/g, ae: /\u00e6/g, ss: /\u00df/g };
+function fold(s) {
+  s = String(s || '').toLowerCase();
+  for (var k in FOLD) if (FOLD.hasOwnProperty(k)) s = s.replace(FOLD[k], k);
+  return s;
+}
+
 function normalise(s) {
   return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(hd|fhd|uhd|4k|sd)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
@@ -631,6 +643,7 @@ module.exports = {
   unescapeXml: unescapeXml,
   xmltvTime: xmltvTime,
   normalise: normalise,
+  fold: fold,
   matchGuide: matchGuide,
   urlDigest: urlDigest,
   entryHint: entryHint,

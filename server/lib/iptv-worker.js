@@ -1282,6 +1282,49 @@ function browseJob(cb) {
   cb(null, { total: n });
 }
 
+
+/*
+ * Programmes in the guide whose title or description has every word of the
+ * query, for the lineup's channels: those on now and to come, and those gone
+ * by that a channel's archive still has (job.keys: [{ key, archive }]).
+ * On now first, then what comes soonest, then the archive's latest.
+ */
+function findJob(cb) {
+  var words = parse.fold(job.q).split(/\s+/).filter(Boolean).slice(0, 6);
+  var now = Date.now(), live = [], ahead = [], past = [], seen = 0;
+  var sched = path.join(job.guide, 'schedule');
+  (job.keys || []).forEach(function (k) {
+    if (!/^[a-z][0-9a-z]{1,24}$/.test(k.key)) return;
+    var oldest = k.archive > 0 ? now - Math.min(ARCHIVE_DAYS_MAX, k.archive) * DAY_MS : now;
+    var days;
+    try { days = fs.readdirSync(path.join(sched, k.key)); } catch (e) { return; }
+    var firstDay = utcDay(oldest - DAY_MS);
+    days.forEach(function (d) {
+      if (!/^\d{8}\.json$/.test(d) || d.slice(0, 8) < firstDay) return;
+      var list;
+      try { list = JSON.parse(fs.readFileSync(path.join(sched, k.key, d), 'utf8')); } catch (e) { return; }
+      list.forEach(function (p) {
+        if (!p || !(p[1] > oldest)) return;
+        seen++;
+        var title = parse.fold(p[2]), desc = parse.fold(p[3]);
+        for (var i = 0; i < words.length; i++) if (title.indexOf(words[i]) === -1 && desc.indexOf(words[i]) === -1) return;
+        var hit = { key: k.key, start: p[0], stop: p[1], title: parse.clip(p[2], 120), inTitle: true };
+        for (var j = 0; j < words.length; j++) if (title.indexOf(words[j]) === -1) hit.inTitle = false;
+        (p[1] <= now ? past : p[0] <= now ? live : ahead).push(hit);
+      });
+    });
+  });
+  // A match in the title before one only in the description.
+  var byTitle = function (a, b) { return (b.inTitle ? 1 : 0) - (a.inTitle ? 1 : 0); };
+  live.sort(function (a, b) { return byTitle(a, b) || a.start - b.start; });
+  ahead.sort(function (a, b) { return byTitle(a, b) || a.start - b.start; });
+  past.sort(function (a, b) { return byTitle(a, b) || b.start - a.start; });
+  var out = live.slice(0, 20).concat(ahead.slice(0, 25), past.slice(0, 15));
+  out.forEach(function (h) { delete h.inTitle; });
+  writeResult({ q: words.join(' '), total: live.length + ahead.length + past.length, channels: out });
+  cb(null, { programmes: seen });
+}
+
 /*
  * Every word of the query somewhere in the name, case and accents aside;
  * names starting with the query first.
@@ -1400,7 +1443,7 @@ function enigma2EpgJob(cb) {
 // ---------------------------------------------------------------- start
 
 var JOBS = { playlist: playlistJob, select: selectJob, guide: guideJob, epg: epgByKind, nownext: nownextJob,
-  browse: browseJob, search: searchJob };
+  browse: browseJob, search: searchJob, find: findJob };
 
 function epgByKind(cb) {
   if (job.source && job.source.kind === 'enigma2') return enigma2EpgJob(cb);

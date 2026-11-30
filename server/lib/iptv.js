@@ -40,7 +40,8 @@ var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
 var Splice = require('./iptv-splice').Splice;
-var xtreamArchiveUrl = require('./iptv-parse').xtreamArchiveUrl;
+var iptvParse = require('./iptv-parse');
+var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
 var http = require('http');
 var https = require('https');
 var dns = require('dns');
@@ -872,7 +873,12 @@ function interactive(type, id, opts, cb) {
   var out = path.join(qdir, type + '-' + stamp() + '.json');
   var job = { type: type, pl: id, snap: path.join(plDir(id), cur.snap), out: out, rssLimit: BUDGET.interactive };
   if (type === 'browse') { job.group = opts.group; job.page = opts.page; job.size = opts.size; }
-  else { job.q = opts.q; job.group = opts.group || null; job.hidden = selection.hidden[id] || []; }
+  else if (type === 'find') {
+    if (!cur.guide) return cb({ code: 'no-guide' });
+    job.q = opts.q;
+    job.guide = path.join(plDir(id), cur.guide);
+    job.keys = opts.keys;
+  } else { job.q = opts.q; job.group = opts.group || null; job.hidden = selection.hidden[id] || []; }
   /*
    * The lane is taken now, before the memory check answers: a request
    * arriving meanwhile replaces this one rather than starting beside it, and
@@ -1323,6 +1329,43 @@ function search(id, q, group, cb) {
     cb(doc);
   });
 }
+
+/*
+ * Home's search of Internet TV: the lineup's channels whose name has every
+ * word, and the guide's programmes on them whose title or description does
+ * (the worker's find job, a playlist at a time): on now, to come, and gone
+ * by where the channel's archive still has them. Never a link.
+ */
+var FIND_CHANNELS = 12;
+function find(q, cb) {
+  q = typeof q === 'string' ? q.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : '';
+  var words = iptvParse.fold(q).split(/\s+/).filter(Boolean);
+  if (q.replace(/\s+/g, '').length < 2) return cb({ ok: true, q: q, channels: [], programmes: [] });
+  var lu = getLineup(), channels = [], byPl = {}, order = [];
+  lu.channels.forEach(function (c) {
+    if (c.missing || c.pending || c.unplayable) return;
+    if (!byPl[c.pl]) { byPl[c.pl] = []; order.push(c.pl); }
+    byPl[c.pl].push({ key: c.key, archive: c.archive || 0 });
+    if (channels.length >= FIND_CHANNELS) return;
+    var name = iptvParse.fold(c.name);
+    for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
+    channels.push(c.id);
+  });
+  var programmes = [];
+  (function next(i) {
+    if (i >= order.length) return cb({ ok: true, q: q, channels: channels, programmes: programmes });
+    var id = order[i];
+    if (!(current[id] || {}).guide) return next(i + 1);
+    interactive('find', id, { q: q, keys: byPl[id] }, function (err, doc) {
+      if (err && err.code === 'replaced') return cb({ ok: false, error: 'replaced' });
+      (doc && isArray(doc.channels) ? doc.channels : []).forEach(function (h) {
+        programmes.push({ id: id + ':' + h.key, start: h.start, end: h.stop, title: h.title });
+      });
+      next(i + 1);
+    });
+  })(0);
+}
+
 
 // Each result marked with its place in the lineup, if it has one.
 function markAdded(id, list) {
@@ -2144,6 +2187,7 @@ module.exports = {
   streamUrl: streamUrl,
   playUrl: playUrl,
   catchupUrl: catchupUrl,
+  find: find,
   relay: relayStream,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

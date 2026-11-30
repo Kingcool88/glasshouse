@@ -634,7 +634,9 @@ that pausing live TV is off by default, kept across a restart, and
 never records a preview, an HLS channel or without a USB stick, and that a
 channel with an archive keeps a day-old programme in its guide and plays one
 from the panel's archive address, while a channel without one, a programme
-older than the archive and one still to come do not.
+older than the archive and one still to come do not. Home's search finds a
+channel by its name and programmes by title, on now and from the archive,
+accents aside, with no link or login in the answer.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
