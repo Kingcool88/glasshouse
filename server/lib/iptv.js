@@ -15,7 +15,8 @@
  * Under /var/lib/tvweb/iptv/, 0700, every file 0600:
  *   config.json        playlists, their logins, refresh state, whether
  *                      live TV may pause (timeshift)                (here)
- *   selection.json     the lineup, the row's favourites, renames    (here, lib/iptv-lineup)
+ *   selection.json     the lineup, the row's favourites, renames, the owner's lists (here, lib/iptv-lineup)
+ *   reminders.json     programmes to come the TV asks about          (lib/iptv-reminders)
  *   <pl>/current.json  which candidate of each kind is published     (here)
  *   <pl>/snap-*        a playlist read: meta.json, groups.json, index.tsv, ... (worker)
  *   <pl>/sel-*         the lineup's channels: added.json, streams/, logos/
@@ -39,6 +40,7 @@ var crypto = require('crypto');
 var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
+var iptvReminders = require('./iptv-reminders');
 var Splice = require('./iptv-splice').Splice;
 var iptvParse = require('./iptv-parse');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
@@ -2092,9 +2094,22 @@ function streamEvent(body) {
 
 // ---------------------------------------------------------------- lifecycle
 
+/*
+ * A programme the owner asked to be reminded of is about to start: handed on
+ * (tvweb asks on the TV, with Watch) with its channel's name in the lineup.
+ */
+/** @type {function(Object): void} */
+var reminderFn = function () {};
+function fireReminder(r) {
+  var c = getLineup().byId[r.id];
+  console.log('iptv: reminder for ' + r.id + ' at ' + new Date(r.start).toISOString());
+  reminderFn({ id: r.id, pl: r.id.slice(0, r.id.indexOf(':')), key: r.id.slice(r.id.indexOf(':') + 1), start: r.start, end: r.end,
+    title: r.title, channel: c ? c.name : '' });
+}
+
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, catchupMs?: number,
+ *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number }} opts
  */
@@ -2109,6 +2124,8 @@ function init(opts) {
   relayStallMs = opts.relayStallMs || RELAY_STALL_MS;
   if (opts.onChange) changedFn = opts.onChange;
   if (opts.onFront) frontFn = opts.onFront;
+  if (opts.onReminder) reminderFn = opts.onReminder;
+  iptvReminders.init({ file: path.join(dir, 'reminders.json'), nowMs: nowMs, fire: fireReminder });
   if (typeof opts.catchupMs === 'number') catchupMs = opts.catchupMs;
   if (opts.procDir) procDir = opts.procDir;
   if (opts.nodePath) nodePath = opts.nodePath;
@@ -2144,6 +2161,7 @@ function start() {
   tickTimer = setInterval(tick, MINUTE);
   gcTimer = setInterval(gc, MINUTE);
   scheduleNowNextTimer();
+  iptvReminders.start();
   pump();
 }
 
@@ -2158,6 +2176,7 @@ function stop() {
   ['background', 'interactive'].forEach(function (lane) { if (running[lane]) running[lane].cancel(); });
   if (monitorTimer) { clearInterval(monitorTimer); monitorTimer = null; }
   timeshift.stop();
+  iptvReminders.stop();
 }
 
 // The TV woke: the schedule may have slept through its times.
@@ -2189,6 +2208,8 @@ module.exports = {
   playUrl: playUrl,
   catchupUrl: catchupUrl,
   find: find,
+  reminders: iptvReminders.all,
+  setReminder: iptvReminders.set,
   relay: relayStream,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

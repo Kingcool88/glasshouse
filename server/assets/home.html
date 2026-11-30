@@ -736,6 +736,8 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .gc.arch{background:#0f0e0c}
 .gc.arch b{color:#a39d93}
 .gc.arch b:before{content:"\21BA";display:inline-block;margin-right:8px;color:#e9ad55;font-weight:400}
+/* A programme to come with a reminder set: an amber dot after its title. */
+.gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
 .gc.live{background:#1a1814}
 .gc.focus{background:rgba(20,19,16,.86);outline-color:#ece7df}
 .gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
@@ -4587,8 +4589,39 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     guide.at = Date.now();
     // Read afresh each time it opens: the server refreshes the guide meanwhile.
     if (!keepRead) clearGuideCache();
+    loadReminders();
     stageClass();
     renderGuide();
+  }
+
+  /*
+   * Reminders (lib/iptv-reminders): OK on a programme to come sets one, and
+   * again takes it off. A minute before it starts the TV asks, with Watch.
+   */
+  var reminders = {};
+  function reminderKey(it, p) { return it.id + '@' + p.start; }
+  function loadReminders() {
+    getJson('/api/iptv/reminders', function (r) {
+      if (!r || !r.ok) return;
+      reminders = {};
+      (r.reminders || []).forEach(function (x) { reminders[x.id + '@' + x.start] = true; });
+      if (guide.open) renderGuide();
+    });
+  }
+  function hasReminder(it, p) { return !!(it && p && reminders[reminderKey(it, p)]); }
+  function toggleReminder(it, p) {
+    var on = !hasReminder(it, p), when = (guideDay(p.start) ? guideDay(p.start) + ' ' : '') + hm(new Date(p.start));
+    postJson('/api/iptv/reminder', { id: it.id, start: p.start, end: p.end, title: p.title, on: on }, function (r) {
+      if (!r || !r.ok) {
+        return toast(p.title, r && r.error === 'full' ? t('home.tv.remindersFull', 'There can be {n} reminders at most', { n: r.max })
+          : t('home.tv.saveFailed', 'That didn\u2019t save'));
+      }
+      reminders = {};
+      (r.reminders || []).forEach(function (x) { reminders[x.id + '@' + x.start] = true; });
+      toast(p.title, on ? t('home.tv.reminderSet', 'Reminder set: the TV asks a minute before {time}', { time: when }) : t('home.tv.reminderOff', 'Reminder taken off'));
+      if (guide.open) renderGuide();
+      if (finder.open) showHits();
+    });
   }
 
   function clearGuideCache() {
@@ -4705,7 +4738,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var progs = guideProgs(it), focus = focusRow ? guideFocus(it) : null, cells = '';
       progs.forEach(function (p) {
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
-        var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : '') + (p === focus ? ' focus' : '');
+        var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') + (p === focus ? ' focus' : '');
         cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
           '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
       });
@@ -4731,7 +4764,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var it = guide.list[guide.row], p = it && !guide.tabs ? guideFocus(it) : null;
     $('source').className = it ? '' : 'none';
     $('srcKind').textContent = p && p.start <= Date.now() && Date.now() < p.end ? t('home.tv.onNow', 'On now')
-      : inArchive(it, p) ? t('home.tv.archiveKind', 'From the archive: OK plays it') : t('home.tv.guide', 'IPTV Guide');
+      : inArchive(it, p) ? t('home.tv.archiveKind', 'From the archive: OK plays it')
+      : p && p.start > Date.now() ? (hasReminder(it, p) ? t('home.tv.reminderKind', 'Reminder set: OK takes it off') : t('home.tv.remindKind', 'Still to come: OK sets a reminder'))
+      : t('home.tv.guide', 'IPTV Guide');
     $('srcTitle').textContent = p ? p.title : it ? it.name : ' ';
     var pDay = p ? guideDay(p.start) : '';
     $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: (pDay ? pDay + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })
@@ -4850,11 +4885,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     renderGuide();
   }
 
-  // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come says when.
+  // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come sets a reminder or takes it off.
   function guideOpen(it) {
     if (!it) return;
     var p = guideFocus(it), now = Date.now();
-    if (p && p.start > now) return toast(p.title, t('home.tv.startsAt', 'Starts at {time}', { time: hm(new Date(p.start)) }));
+    if (p && p.start > now) return toggleReminder(it, p);
     var archived = p && p.end <= now && inArchive(it, p);
     if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'));
     var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
@@ -5539,6 +5574,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function openSearch(tvOnly) {
     if (finder.open) return;
+    loadReminders();
     finder.open = true;
     finder.tvOnly = tvOnly === true;
     finder.results = [];
@@ -5730,7 +5766,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var span = (day ? day + ' ' : '') + hm(new Date(p.start)) + '\u2013' + hm(new Date(p.end));
     if (h.when === 'live') return '<span class="yr live">' + esc(t('home.tv.onNow', 'On now')) + '</span><span>' + esc(span) + '</span>';
     if (h.when === 'past') return '<span class="yr">' + esc(t('home.tv.archive', 'Archive')) + '</span><span>' + esc(span) + '</span>';
-    return '<span class="yr">' + esc(span) + '</span>';
+    return '<span class="yr' + (hasReminder(h.it, p) ? ' live' : '') + '">' + esc(span) + '</span>';
   }
 
   function tvHitsHtml() {
@@ -5742,10 +5778,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }).join('');
   }
 
-  // OK on a hit: a channel or a programme on now plays live, one from the archive plays from it, one to come says when.
+  // OK on a hit: a channel or a programme on now plays live, one from the archive plays from it, one to come sets a reminder.
   function openTvHit(h) {
     var now = Date.now();
-    if (h.prog && h.prog.start > now) return toast(h.prog.title, t('home.tv.startsAt', 'Starts at {time}', { time: (guideDay(h.prog.start) ? guideDay(h.prog.start) + ' ' : '') + hm(new Date(h.prog.start)) }));
+    if (h.prog && h.prog.start > now) return toggleReminder(h.it, h.prog);
     var archived = h.prog && h.prog.end <= now;
     if (archived && !inArchive(h.it, h.prog)) return toast(h.prog.title, t('home.tv.finished', 'That has finished'));
     closeSearch();

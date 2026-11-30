@@ -764,6 +764,7 @@ askQuestion.init({
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.
     if (updateAsk.onAskEvent(ev)) return;
+    if (onReminderAnswer(ev)) return;
     if (onAskAnswer) onAskAnswer(ev);
   }
 });
@@ -2480,6 +2481,49 @@ function releaseUnloadedHome() {
   });
 }
 
+/*
+ * A programme the owner asked to be reminded of starts in a minute: asked on
+ * the TV, Watch playing its channel on Glasshouse Home. Not asked with the
+ * screen off; nor over another question, whose place it would take.
+ */
+var REMINDER_ASK = 'iptv-reminder';
+var reminderAsked = null;
+function askReminder(r) {
+  if (!pictureOn || (askQuestion.busy && askQuestion.busy())) {
+    console.log('iptv: reminder for ' + r.id + ' not asked: ' + (pictureOn ? 'another question is up' : 'the screen is off'));
+    return;
+  }
+  reminderAsked = r;
+  var at = new Date(r.start);
+  var time = (at.getHours() < 10 ? '0' : '') + at.getHours() + ':' + (at.getMinutes() < 10 ? '0' : '') + at.getMinutes();
+  askQuestion.ask({
+    id: REMINDER_ASK,
+    title: r.title,
+    message: r.channel ? msg('srv.iptv.reminderOn', 'Starts at {time} on {channel}', { time: time, channel: r.channel })
+      : msg('srv.iptv.reminderAt', 'Starts at {time}', { time: time }),
+    options: [
+      { id: 'watch', label: msg('srv.iptv.reminderWatch', 'Watch') },
+      { id: 'later', label: msg('srv.iptv.reminderNo', 'Not now') }
+    ],
+    timeout: 120
+  }, function (res) {
+    if (!res || !res.ok) reminderAsked = null;
+  });
+}
+
+// The answer to a reminder, which goes no further (it is not Home Assistant's).
+function onReminderAnswer(ev) {
+  if (!ev || ev.id !== REMINDER_ASK) return false;
+  var r = reminderAsked;
+  reminderAsked = null;
+  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && glasshouseHome) {
+    glasshouseHome.playChannel(r.pl, r.key, function (res) {
+      if (!res || !res.ok) console.error('iptv: reminder could not play ' + r.id + ': ' + ((res && res.error) || 'no answer'));
+    });
+  }
+  return true;
+}
+
 // Glasshouse Home started, where its files loaded.
 function startGlasshouseHome() {
   homePicture.init({ telemetry: telemetry, oled: oled, luna: luna, Subscription: lunaTransport.Subscription });
@@ -2497,6 +2541,7 @@ function startGlasshouseHome() {
     version: TVWEB_VERSION,
     onChange: function () { iptvLineupChanged(); },
     onFront: function () { iptvFrontChanged(); },
+    onReminder: askReminder,
     // File-only, for the emulator: how long after start overdue jobs wait.
     catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined
   });
