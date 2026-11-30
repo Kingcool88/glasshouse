@@ -183,7 +183,7 @@ function stopNow(body) {
 function finish(r, why, code) {
   if (r.state !== 'recording') return;
   r.state = why === 'end' || why === 'full' ? 'done' : r.bytes > 0 ? 'cut' : 'failed';
-  if (why !== 'end') r.error = why === 'full' ? 'full' : why === 'failed' && code !== undefined ? 'failed-' + code : why;
+  if (why !== 'end') r.error = why === 'full' ? 'full' : (why === 'failed' || why === 'exited') && code !== undefined && code !== null ? why + '-' + code : why;
   console.log('iptv: recording ' + r.rid + ' of ' + r.id + ' ' + r.state + (r.error ? ' (' + r.error + ')' : '') + ', ' + Math.round((r.bytes || 0) / MB) + ' MB');
   save();
   changedFn();
@@ -239,8 +239,14 @@ function begin(r) {
       });
       child.stderr.on('data', function (d) { console.error('iptv: recording: ' + String(d).slice(0, 300).replace(/\s+$/, '')); });
       child.on('error', function () { fail('spawn'); });
-      child.on('exit', function () {
-        if (active === slot) { active = null; finish(r, 'exited'); }
+      /*
+       * close, not exit: on the TV's node the worker's exit was heard before
+       * its last line, so a recording that ended for a reason of its own was
+       * marked cut with none (a C6). What ended a worker that said nothing
+       * is kept: its exit code, or the signal that killed it.
+       */
+      child.on('close', function (code, signal) {
+        if (active === slot) { active = null; finish(r, 'exited', signal || code); }
       });
       child.stdin.on('error', noop);
       // Kept open: the worker exits when it closes, as when the server dies.

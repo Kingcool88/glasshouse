@@ -79,9 +79,11 @@ function run() {
   proc = child;
   say({ child: child.pid });
   child.on('error', function () {});
-  child.on('close', function (code) {
+  child.on('close', function (code, signal) {
     if (ended || proc !== child) return;
     proc = null;
+    // Into the server's log: why a download ended, by its exit code or signal alone.
+    try { process.stderr.write('download ended (' + (signal || code) + ') after ' + Math.round((sizeOf(partFile(part)) - before) / 1048576) + ' MB, try ' + (tries + 1) + '\n'); } catch (e) {}
     if (sizeOf(partFile(part)) > before) tries = 0;
     if (++tries > RETRIES) return quit('failed', code === null ? 'signal' : code);
     retryTimer = setTimeout(run, RETRY_MS[Math.min(tries - 1, RETRY_MS.length - 1)]);
