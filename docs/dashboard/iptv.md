@@ -14,7 +14,7 @@ With no source yet, the **IPTV** tab says what IPTV adds to the TV and offers th
 
 ![The IPTV tab once Free-TV is read: 2,182 channels in the playlist, none in the lineup yet, and Pick channels](../screenshots/iptv-pick-channels.jpg)
 
-* **Background sync:** The playlist is parsed locally on the TV upon entry and refreshed automatically every night; the TV guide (XMLTV) is updated every six hours.
+* **Background sync:** The playlist is parsed locally on the TV upon entry and refreshed automatically every night (every three hours while the lineup has [event channels](#sport-now), which a provider adds through the day); the TV guide (XMLTV) is updated every six hours.
 * **Account status:** Each configured playlist displays its live channel count, last sync timestamp, subscription expiry date, and maximum simultaneous streams allowed.
 * **Playlist actions:**
     * **Refresh:** Re-reads the playlist and guide immediately.
@@ -127,7 +127,7 @@ Many providers of sport give each event a channel of its own and name the channe
 * An event ends with the guide's programme on its channel, where the guide has one that is on at the event's start. A name tells no end, so otherwise it counts as on for three hours.
 * A time is read in the zone its name gives (UTC, GMT, CET, EET and their summer names, the North American ET, CT, MT and PT, and a few more). Most names give none: those are read in the zone set under **Time zone for sport start times** on the **IPTV** tab, which is the TV's own time until another is picked. Pick the provider's zone where its list is written for another country than the TV's.
 * The same event on several channels is listed once, on the first of them in the lineup.
-* The names are as fresh as the playlist, which is read once a night: an event the provider adds during the day shows after **Update** on the dashboard.
+* The names are as fresh as the playlist. A provider adds and renames its event channels through the day, so a playlist whose lineup has had an event channel in the last week is read again every three hours, where any other is read once a night. **Update** on the dashboard reads it at once.
 
 The row can be moved above or below IPTV's, or hidden, with the others under [Rows & tiles](home.md#rows-tiles). In the Alternative View, which shows no row headings, this row keeps its own, as its tiles carry no channel's name.
 

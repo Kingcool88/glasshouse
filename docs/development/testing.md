@@ -622,7 +622,8 @@ North America's summer time, and ordinary channels whose names hold a time,
 a date or a number ("BBC One 18:00", "Sky Sports 24/7") give none.
 `test-iptv.js` checks the Sport row's list from a lineup: an event that is on,
 ended by the guide's programme on its channel, never a link, and the zone
-setting kept and refused when it is no zone.
+setting kept and refused when it is no zone, and its playlist due again
+within three hours once the lineup has an event channel.
 
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the

@@ -363,7 +363,10 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   Only the tuner's own host name is asked, an answer other than 200 is a 502 (`login` for a 401 or 403), a
   silent tuner is dropped after 20 s, and the recording that lets Home pause
   is not used for such a channel.
-- **Schedule.** A playlist is read daily between 03:00 and 05:00, the guide
+- **Schedule.** A playlist is read daily between 03:00 and 05:00, or every
+  three hours while its lineup has had an event channel in the last week (a
+  provider adds those through the day, and Home's Sport row reads their
+  names; one new to the list with no guide id starts no guide job), the guide
   every six hours (an Xtream login's `xmltv.php` once the lineup goes beyond
   the row's favourites, and its short EPG for the favourites every 30
   minutes, each job linking the other's channels from the last guide rather

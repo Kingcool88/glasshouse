@@ -803,6 +803,11 @@ step('the Sport row lists a lineup channel named after an event that is on, ende
       assert.ok(e.start === hour || e.start === hour + 3600000, 'the start in the name');
       assert.ok(/^p[0-9a-f]+:x103$/.test(e.id));
       assert.equal(JSON.stringify(e).indexOf('http'), -1, 'never a link');
+      // A lineup with an event channel: its playlist is read again within three hours, not at night alone.
+      var saved = JSON.parse(fs.readFileSync(path.join(stateDir, 'iptv', 'config.json'), 'utf8')).playlists.filter(function (p) { return p.id === xc; })[0];
+      assert.ok(saved.eventsSeen > Date.now() - 60000, 'the event channel is noted');
+      assert.ok(saved.due.playlist <= Date.now() + 3 * 3600000, 'read again within three hours');
+      assert.ok(saved.due.playlist > Date.now() + 2 * 3600000 || new Date(saved.due.playlist).getHours() >= 3, 'and not at once');
       assert.equal(iptv.setEvents({ zone: 61 }).error, 'zone');
       assert.equal(iptv.setEvents({ zone: 'cet' }).error, 'zone');
       assert.equal(iptv.setEvents({}).error, 'zone');

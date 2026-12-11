@@ -846,19 +846,28 @@ function finished(job, err, result, item) {
   }
   if (job.type === 'playlist') {
     p.state.playlist = { ok: t, step: 0, error: null };
-    p.due.playlist = nextDaily(t);
+    p.due.playlist = nextPlaylist(p, t);
     // A refreshed list: the added channels are read again from it.
     enqueue('select', p.id);
   } else if (job.type === 'select') {
     var added = readSmall(path.join(job.tmp, 'added.json'), ADDED_MAX);
     if (added) applyRematch(p.id, added);
     refreshCache(p.id);
+    // Event channels in the lineup: the list is read again sooner than the night's turn.
+    if (hasEventChannels(p.id, t)) {
+      p.eventsSeen = t;
+      if (p.due.playlist > t + EVENT_PLAYLIST_EVERY_MS) p.due.playlist = t + EVENT_PLAYLIST_EVERY_MS;
+    }
     /*
      * Guide data for channels new to the lineup. A job that only fetched
      * more logos, or a daily refresh that changed nothing, leaves the guide
      * to its schedule: an XMLTV guide can take twenty minutes to read.
      */
-    var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
+    // An event channel is new with every event: one the list gives no guide for is nothing to fetch for.
+    var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) {
+      var a = added.channels[k];
+      return !addedBefore.channels[k] && !(!a.epgId && iptvParse.eventOf(a.name, t, eventZone()));
+    });
     if (newChannels || !cur.guide) {
       if (hasEpg(p)) enqueue('epg', p.id);
       if (guideUrls(p).length) enqueue('guide', p.id);
@@ -874,6 +883,27 @@ function finished(job, err, result, item) {
   if (job.type === 'select' && job.selGeneration !== selection.generation) enqueue('select', p.id, item.user);
   console.log('iptv: ' + job.type + ' for ' + p.id + ' published' + (job.peak ? ', peak ' + Math.round(job.peak / MB) + ' MB' : ''));
   changed();
+}
+
+/*
+ * A provider of sport adds and renames its event channels through the day
+ * (iptvParse.eventOf: a channel named after the one event it carries, which
+ * Home's Sport row lists), so a list read at night has the morning's events
+ * and none of the evening's. A playlist whose lineup has had such a channel
+ * in the last week is read again every three hours; any other once a night.
+ */
+var EVENT_PLAYLIST_EVERY_MS = 3 * HOUR, EVENT_SEEN_MS = 7 * 24 * HOUR;
+
+function hasEventChannels(id, t) {
+  return lineupOf(id).some(function (c) {
+    return !c.missing && !!iptvParse.eventOf(c.renamed ? c.provName : c.name, t, eventZone());
+  });
+}
+
+function nextPlaylist(p, t) {
+  var daily = nextDaily(t);
+  if (!(p.eventsSeen > 0) || t - p.eventsSeen > EVENT_SEEN_MS || t < p.eventsSeen) return daily;
+  return Math.min(daily, t + EVENT_PLAYLIST_EVERY_MS);
 }
 
 // Daily, between 03:00 and 05:00 local time, at a minute of its own.
