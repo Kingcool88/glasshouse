@@ -4886,6 +4886,10 @@ Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
 - A launch of an overlay web app that is already loaded, carrying the level
   as its parameters, was answered in 40 to 100 ms, thirty in a row while a
   volume key was held, and the bar followed the level.
+- An overlay web app takes the remote's keys while it is up: Back pressed in
+  YouTube with the bar up reached the bar, and YouTube saw nothing.
+- The Beam reports the TV's mute: muted from the dashboard it sent
+  `RX507A8A` (the top bit set, level 10), and `RX507A0A` once unmuted.
 
 ## The pointer, input splashes and the volume bar's colour (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
