@@ -117,6 +117,7 @@ var audioLevelsModule = null;
 /** @type {typeof import('./haentity')} */
 var haEntityModule = null;
 var haVoiceModule = require('./havoice');
+var volumeOverlayModule = require('./volumeoverlay');
 /** @type {typeof import('./habar') | null} */
 var haBarModule = null;
 /** @type {typeof import('./inputbar')} */
@@ -3260,6 +3261,13 @@ function handleRequest(req, res) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     var voiceCard = haVoiceModule.card();
     return send(res, 200, JSON.stringify({ ok: true, card: voiceCard }));
+  }
+  // A key the sound system's volume bar took on webOS 11, sent on to the app under it (lib/volumeoverlay).
+  if (pathname === '/api/volumeoverlay/key' && req.method === 'POST') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      volumeOverlayModule.passKey(body && body.keyCode, function (r) { send(res, 200, JSON.stringify(r)); });
+    });
   }
   if (pathname === '/api/havoice' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
