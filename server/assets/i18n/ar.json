@@ -4562,7 +4562,7 @@
  "srv.remoteKeys.badSpeakerBarStyle": {"text": "يجب أن يكون المظهر واحدًا من {styles}", "from": "The look must be one of {styles}"},
  "srv.volumeOverlay.soundSystem": {"text": "نظام الصوت", "from": "Sound system"},
  "home.snow": {"text": "الثلج", "from": "Snow"},
- "home.snowDesc": {"text": "تتساقط رقاقات الثلج ببطء فوق الخلفية، خلف الصفوف، كلٌّ بسرعته وحجمه. يتبع «عند تساقط الثلج» الطقس في Home، من Home Assistant أو الإنترنت، ويتوقف عند توقف الثلج.", "from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snowDesc": {"text": "تتساقط رقاقات الثلج ببطء فوق Home، كلٌّ بسرعته وحجمه. يتبع «عند تساقط الثلج» الطقس في Home، من Home Assistant أو الإنترنت، ويتوقف عند توقف الثلج.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
  "home.snow.off": {"text": "إيقاف", "from": "Off"},
  "home.snow.december": {"text": "في ديسمبر", "from": "In December"},
  "home.snow.on": {"text": "دائمًا", "from": "Always"},

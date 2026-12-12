@@ -4576,7 +4576,7 @@
  "srv.remoteKeys.badSpeakerBarStyle": {"text": "L'aspetto deve essere uno tra {styles}", "from": "The look must be one of {styles}"},
  "srv.volumeOverlay.soundSystem": {"text": "Sistema audio", "from": "Sound system"},
  "home.snow": {"text": "Neve", "from": "Snow"},
- "home.snowDesc": {"text": "Fiocchi di neve scendono lentamente sullo sfondo, dietro le righe, ognuno con il suo ritmo e la sua dimensione. «Quando nevica» segue il meteo di Home, da Home Assistant o da internet, e si ferma quando smette.", "from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snowDesc": {"text": "Fiocchi di neve scendono lentamente su Home, ognuno con il suo ritmo e la sua dimensione. «Quando nevica» segue il meteo di Home, da Home Assistant o da internet, e si ferma quando smette.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
  "home.snow.off": {"text": "Disattivata", "from": "Off"},
  "home.snow.december": {"text": "A dicembre", "from": "In December"},
  "home.snow.on": {"text": "Sempre", "from": "Always"},
