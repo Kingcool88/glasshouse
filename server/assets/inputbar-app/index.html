@@ -283,9 +283,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdDraw(level);
     osdBodyClass();
     osdStill();
-    // A sound system's volume (lib/volumeoverlay) comes with each launch: there is no level to ask for.
-    if (p.what === 'volume') { clearInterval(osdPoll); osdPoll = null; }
-    else osdFollow();
+    osdFollow();
   }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {

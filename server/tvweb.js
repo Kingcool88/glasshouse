@@ -69,7 +69,6 @@ var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
 var cecVolume = require('./lib/cecvolume');
 var speakerBar = require('./lib/speakerbar');
-var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
@@ -783,14 +782,6 @@ speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
   enabled: remoteKeys.speakerBarOn });
 speakerBar.refresh();
-// A trial: on webOS 11, where that bar cannot be drawn, the level in the input
-// bar app's overlay instead. Off with "volumeOverlay": false in config.json.
-volumeOverlay.init({ luna: luna, cecVolume: cecVolume,
-  installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); },
-  enabled: function () {
-    return CONFIG.volumeOverlay !== false && parseInt(telemetry.detectWebosVersion(), 10) >= 11 && !remoteKeys.speakerBarOn();
-  } });
-if (!CLI_MODE) setTimeout(function () { volumeOverlay.start(); }, 15000);
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).
 var onAskAnswer = null;
