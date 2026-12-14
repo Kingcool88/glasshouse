@@ -6,6 +6,10 @@ experimental DTS forwarding switch. The web dashboard shows sound settings
 and paired Bluetooth devices while the receiver diagnostics load in the
 background.
 
+**Preferred sound output** can restore an output such as HDMI ARC. It is off by default. If the TV switches output, Glasshouse waits two seconds and checks again before restoring the preference. Select **Off** when you want to switch freely between outputs.
+
+**Pause while using headphones** is off by default. Choose a preferred output to enable the switch. While sound goes to wired headphones or Bluetooth audio, including speakers and combined TV outputs, Glasshouse leaves the route alone. Pairing a device has no effect. When that route ends, Glasshouse waits two seconds before restoring the preferred output if needed. Home Assistant can trigger on **Preferred Sound Output Restored** after Glasshouse confirms the output has changed. The event includes the previous and restored output.
+
 ## Sound
 
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)
@@ -178,3 +182,16 @@ capture from a G5 or evidence of DTS reaching a receiver.
 
 A failed reading removes the web tab's controls until a successful refresh.
 Readings started before a forwarding change cannot replace its result.
+
+## Sonos soundbars
+
+Open **Sonos** under Audio in the web dashboard and enter the soundbar's
+private IPv4 address. Local UPnP access must be enabled on the soundbar.
+Glasshouse recognizes the Arc, Arc SL, Arc Ultra, Beam and Ray. It saves the
+address and checks the device identity before each command.
+
+Both dashboards show the TV audio format the soundbar reports. **Night Sound**,
+**Speech Enhancement** and **Loudness** appear when the device reports an
+on/off value. Use the Sonos app for the Arc Ultra's four speech levels.
+
+Use **Connect** again if the address changes. **Remove** forgets the connection.

@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.173.0';
+var TVWEB_VERSION = '0.175.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -65,6 +65,7 @@ var haVoice = require('./lib/havoice');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
+var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
 var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
@@ -690,8 +691,7 @@ iconServer.init({ config: CONFIG, apps: appsModule, iptv: iptv });
 // The IPTV channel playing full screen, as the media player shows it.
 // The last channel played, kept while IPTV stays in front after its stream stops.
 var lastPlayedChannel = null;
-function playingChannel() {
-  var c = iptv && iptv.nowPlaying();
+function playingChannel(c) {
   if (c) {
     lastPlayedChannel = { id: c.id, name: c.name, logoUrl: iconServer.logoUrl(c.pl, c.logo), programme: c.programme, at: c.at, pausable: c.pausable };
     return lastPlayedChannel;
@@ -973,6 +973,7 @@ telemetry.init({
 resettime.init({ luna: luna, config: CONFIG, alwaysOnSupported: telemetry.alwaysOnSupported });
 
 var liveState = stateModule.init({
+  keepApplication: true,
   inputNameMap: telemetry.inputNameMap,
   inputKey: telemetry.inputKey,
   formatSoundOutput: telemetry.formatSoundOutput,
@@ -1089,6 +1090,7 @@ controls.init({
   clearLunaCache: clearLunaCache,
   config: CONFIG,
   pointerChanged: function () { if (!pointer.isEnabled()) pointer.stop(); },
+  outputPreferenceChanged: audioCapabilities.refreshOutputPreference,
   telemetry: telemetry,
   oled: oled,
   privacy: privacy,
@@ -1123,6 +1125,15 @@ controls.init({
 });
 
 var doControl = controls.doControl;
+if (!CLI_MODE) audioCapabilities.initOutputPreference({
+  config: CONFIG,
+  state: liveState,
+  control: doControl,
+  onRestored: function (event) {
+    if (!activeMqttClient || !activeMqttClient.connected) return;
+    activeMqttClient.publish(activeMqttTopics.eventsSoundOutputRestored, JSON.stringify(event), false);
+  }
+});
 
 
 
@@ -1249,6 +1260,7 @@ function checkHomebrewChannelApp() {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
         forgetHomeAssistant(function () {
           // LG's block list outlives the server, so its entries come off it first.
+          localConnectivity.stop();
           servicesModule.releaseBlocked();
           // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
           var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
@@ -1374,7 +1386,7 @@ inputBanner.apply();
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
 repo.init({ config: CONFIG, luna: luna, fetch: fetchLib });
-catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, stateDir: __dirname });
+catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, audioLevels: audioLevels, webosVersion: telemetry.detectWebosVersion(), stateDir: __dirname });
 installer.init({
   config: CONFIG,
   luna: luna,
@@ -1458,6 +1470,7 @@ routes.init({
   telemetry: telemetry,
   oled: oled,
   privacy: privacy,
+  localConnectivity: localConnectivity,
   lgSettings: lgSettings,
   game: game,
   apps: appsModule,
@@ -1574,6 +1587,7 @@ if (!CLI_MODE && !webEnabled && !mqttEnabled) {
 }
 
 privacy.checkBootAdBlock(CLI_MODE);
+if (!CLI_MODE) localConnectivity.start(luna);
 if (!CLI_MODE) {
   // Put back the table where another tool took it off (#1716), and keep LG's
   // update check off while TV updates are blocked (#1363).
@@ -1847,10 +1861,8 @@ function setupHomeAssistant() {
     channelsSig = JSON.stringify(list);
     return list;
   }
-  // IPTV coming to the front or leaving it changes the media player's source and its selector.
-  iptvFrontChanged = function () {
-    if (CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer) setTimeout(publishTelemetry, 300);
-  };
+  // IPTV coming to the front or leaving it affects the channel sensors and media player.
+  iptvFrontChanged = function () { setTimeout(publishTelemetry, 300); };
   iptvLineupChanged = function () {
     if (!iptv || !(CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer)) return;
     var before = channelsSig;
@@ -2184,10 +2196,12 @@ function setupHomeAssistant() {
        */
       if (pendingInput && (s.app === pendingInput.id || Date.now() > pendingInput.until)) pendingInput = null;
       pub.input_source = pendingInput ? pendingInput.id : s.app;
+      var currentChannel = iptv && iptv.nowPlaying();
+      pub.tvActivity = ha.tvActivityState(s, currentChannel);
       lastPub = pub;
       mqttClient.publish(mqttTopics.telemetry, JSON.stringify(pub), true);
       if (CONFIG.mqtt.universalMediaPlayer) {
-        mqttClient.publish(mqttTopics.state('media_player'), JSON.stringify(ha.mediaPlayerState(pub, iconServer.baseUrl(), playingChannel())), true);
+        mqttClient.publish(mqttTopics.state('media_player'), JSON.stringify(ha.mediaPlayerState(pub, iconServer.baseUrl(), playingChannel(currentChannel))), true);
       }
       MQTT_STATUS.lastPublish = Date.now();
       pusher.finished();
@@ -2887,8 +2901,10 @@ if (!CLI_MODE) {
 
   history.init({ config: CONFIG, luna: luna, liveState: liveState, appTitle: telemetry.appTitle });
   history.start();
-  perfHistory.init({ liveState: liveState, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
+  perfHistory.init({ liveState: liveState, appTitle: telemetry.appTitle, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
   perfHistory.start();
+  liveState.startGroup('application');
+  screensavers.onLaunchedChange(perfHistory.screensaverChanged);
   // The HDMI view's link error counts, kept from when a link comes up.
   require('./lib/hdmilink').startTally(telemetry.readHdmiReceiverStatus);
   storageScan.init({
