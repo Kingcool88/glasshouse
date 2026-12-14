@@ -4946,5 +4946,7 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Bildirim"},
  "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Kabarcık"},
  "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Görünüm şunlardan biri olmalı: {styles}"},
- "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ses sistemi"}
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ses sistemi"},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Mikrofon veya AI düğmesini basılı tutun, konuşun ve bırakın."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Açıkken mikrofon veya AI düğmesi Home Assistant için dinler. LG'nin ses girişi bunun için çalışır durumda kalır."}
 }
