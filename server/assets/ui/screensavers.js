@@ -10,6 +10,7 @@ let ssForceEntityRender = false;
 let ssListItems = [];
 let ssListMax = 100;
 let ssCommunityPreviews = {};
+let ssCommunityUpdates = {};
 let ssCommPreviewRequested = false;
 let ssLastData_ = null;
 let ssListKey_ = '';
@@ -86,12 +87,23 @@ function ssPreviewUrl(m) {
 
 function ssSyncCommunityPreviews(items) {
   let changed = false;
+  const nextUpdates = {};
   (items || []).forEach(it => {
-    if (it && it.id && it.previewUrl && ssCommunityPreviews[it.id] !== it.previewUrl) {
+    if (!it || !it.id) return;
+    if (it.previewUrl && ssCommunityPreviews[it.id] !== it.previewUrl) {
       ssCommunityPreviews[it.id] = it.previewUrl;
       changed = true;
     }
+    if (it.installed && it.updateAvailable && !it.revoked && it.version) {
+      nextUpdates[it.id] = it.version;
+    }
   });
+  const prevKeys = Object.keys(ssCommunityUpdates);
+  const nextKeys = Object.keys(nextUpdates);
+  if (prevKeys.length !== nextKeys.length || nextKeys.some(k => ssCommunityUpdates[k] !== nextUpdates[k])) {
+    ssCommunityUpdates = nextUpdates;
+    changed = true;
+  }
   if (changed && ssLastData_) renderSsGallery(ssLastData_, !ssLastData_.writable || !!ssLastData_.switching);
 }
 
@@ -118,8 +130,9 @@ function renderSsGallery(d, locked) {
   const countEl = q('ss-gallery-count');
   if (countEl) setIfChanged(countEl, 'textContent', t('ss.galleryCount', '{n} screen savers', { n: visible.length }));
 
+  const ssUpd = m => (m.id && m.id.startsWith('user-')) ? (ssCommunityUpdates[m.id.slice(5)] || '') : '';
   const key = (locked ? '1' : '0') + '|' + (d.staged || '') + '|' + visible.map(m =>
-    [m.id, m.active ? '1' : '0', m.available ? '1' : '0', ssPreviewUrl(m), m.note || '', m.label, m.description].join(':')
+    [m.id, m.active ? '1' : '0', m.available ? '1' : '0', ssPreviewUrl(m), ssUpd(m), m.note || '', m.label, m.description].join(':')
   ).join('\n');
   if (key !== ssListKey_) {
     ssListKey_ = key;
@@ -129,7 +142,8 @@ function renderSsGallery(d, locked) {
         : '';
       return galleryCardHtml({
         attr: 'ss', id: m.id, on: m.active, disabled: !m.available || locked,
-        preview: ssPreviewUrl(m), name: m.label, desc: m.description, meta: upNext + ssMeta(m)
+        preview: ssPreviewUrl(m), name: m.label, desc: m.description, meta: upNext + ssMeta(m),
+        updateVersion: ssUpd(m)
       });
     }).join('');
   }
@@ -148,12 +162,14 @@ async function loadScreensavers() {
   ssLastData_ = d;
   ssCurrent = d.current;
   ssSwitching = !!d.switching;
+  syncSsTopView();
   renderSsExperimental(d);
   const locked = !d.writable || ssSwitching;
 
   renderSsGallery(d, locked);
   if (!ssCommPreviewRequested && typeof loadCommunity === 'function' &&
-      d.modes.some(m => ssModeVisible(m, d) && m.id.startsWith('user-') && !ssPreviewUrl(m))) {
+      d.modes.some(m => m.id && m.id.startsWith('user-')) &&
+      (typeof commState !== 'object' || !commState.screensaver || (!commState.screensaver.loaded && !commState.screensaver.busy))) {
     ssCommPreviewRequested = true;
     loadCommunity('screensaver', false);
   }
@@ -1244,6 +1260,29 @@ async function saveSsPowerOff() {
  * and later), they are experimental (#366): the switch is here, where people look for them, as
  * well as under Server → Advanced, and turning it on asks first.
  */
+let ssTopView = 'savers';
+
+function setSsTopView(view) {
+  ssTopView = view === 'community' ? 'community' : 'savers';
+  syncSsTopView();
+  if (ssTopView === 'community' && typeof commState === 'object' && commState.screensaver && !commState.screensaver.loaded && typeof loadCommunity === 'function') {
+    loadCommunity('screensaver', false);
+  }
+}
+
+function syncSsTopView() {
+  const pane = q('sspane');
+  const nav = q('ss-top-subnav');
+  if (nav) {
+    const btns = nav.querySelectorAll('button[data-ss-top]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-ss-top') === ssTopView);
+    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
+  }
+  if (pane) pane.setAttribute('data-ss-top', ssTopView);
+}
+
 function renderSsExperimental(d) {
   const box = q('ss-exp');
   if (!box) return;
