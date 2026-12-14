@@ -307,6 +307,32 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     x.send();
   }
   /*
+   * Glasshouse Home's accent, where one is chosen, in place of the overlays'
+   * own colours: the level bars' fill, the voice card's badge and the input
+   * bar's dot for what is on. Asked as the app loads and at each launch, so a
+   * change shows from the overlay after; on a light accent the badge's icon is
+   * drawn dark.
+   */
+  var shownAccent = '';
+  function followAccent() {
+    getJson(BASE + '/api/home/accent', function (j) {
+      var accent = j && j.ok && typeof j.accent === 'string' && /^#[0-9a-f]{6}$/i.test(j.accent) ? j.accent : '';
+      if (!j || accent === shownAccent) return;
+      shownAccent = accent;
+      var style = $('accent');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'accent';
+        document.head.appendChild(style);
+      }
+      if (!accent) { style.textContent = ''; return; }
+      var n = parseInt(accent.slice(1), 16);
+      var light = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.72;
+      style.textContent = '#osd .ofill,#osdv .vfill,#vbadge,.tile.now:after{background:' + accent + '}' +
+        (light ? '#vbadge svg{stroke:#111}#vbadge svg [fill="#fff"]{fill:#111}' : '');
+    });
+  }
+  /*
    * Switches to the input as Glasshouse Home's tile does (lib/home.js open):
    * its app, with the device's CEC id where it is behind a receiver. Launched
    * from here rather than through the server, whose POSTs refuse this page's
@@ -792,6 +818,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // key's, which draws the level bar instead.
   document.addEventListener('webOSRelaunch', function (e) {
     var p = launchParamsNow(e);
+    followAccent();
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
     if (p.glasshouse === 'voice') { idleUntilOpened = false; return voiceShow(); }
     // The Input key pressed while the level bar is up: the level bar goes, the input bar opens.
@@ -808,6 +835,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else setFocus(focus + 1, true);
   });
   var firstParams = launchParamsNow(null);
+  followAccent();
   if (firstParams.glasshouse === 'osd') {
     idleUntilOpened = false;
     osdShow(firstParams);

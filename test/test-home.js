@@ -4561,6 +4561,21 @@ step('a Glasshouse Home switched on fresh is Pure white, listed first, and one w
   });
 });
 
+step('the overlays take Home\'s accent, the view\'s own look\'s too, and keep their own colours under Pure white', function (done) {
+  start(null);
+  assert.strictEqual(home.overlayAccent(), null, 'Pure white, as Home is switched on');
+  home.setLayout({ colours: { text: '#f4dcdc', accent: '#EC7F8C' } }, function () {
+    assert.strictEqual(home.overlayAccent(), '#ec7f8c');
+    home.setLayout({ colours: null }, function () {
+      assert.strictEqual(home.overlayAccent(), '#e9ad55', 'the view\'s own look, Warm');
+      home.setLayout({ colours: { text: '#ffffff', accent: '#ffffff' } }, function () {
+        assert.strictEqual(home.overlayAccent(), null);
+        done();
+      });
+    });
+  });
+});
+
 step('the wallpaper\'s darkening is full until set, kept from 0 to 100, and kept when not sent', function (done) {
   start(null);
   home.status(function (st) {
