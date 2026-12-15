@@ -5027,5 +5027,11 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Bildirim"},
  "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Kabarcık"},
  "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Görünüm şunlardan biri olmalı: {styles}"},
- "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ses sistemi"}
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ses sistemi"},
+ "home.clockGap": {"from": "Space under the clock", "text": "Saatin altında boşluk"},
+ "home.clockGap.off": {"from": "Off", "text": "Kapalı"},
+ "home.clockGap.small": {"from": "A little", "text": "Az"},
+ "home.clockGap.medium": {"from": "Medium", "text": "Orta"},
+ "home.clockGap.large": {"from": "A lot", "text": "Çok"},
+ "home.clockGapDesc": {"from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.", "text": "Ekrana sığandan fazla satır olduğunda ilk satır saatin hemen altında değil biraz aşağısında başlar, son satırlar ekranın altında bekler. Satırlar altta açıkken etkisi yoktur."}
 }

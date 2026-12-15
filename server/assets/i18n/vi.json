@@ -4914,5 +4914,11 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Thông báo"},
  "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Bong bóng"},
  "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Kiểu phải là một trong {styles}"},
- "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Hệ thống âm thanh"}
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Hệ thống âm thanh"},
+ "home.clockGap": {"text": "Khoảng trống dưới đồng hồ", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Tắt", "from": "Off"},
+ "home.clockGap.small": {"text": "Ít", "from": "A little"},
+ "home.clockGap.medium": {"text": "Vừa", "from": "Medium"},
+ "home.clockGap.large": {"text": "Nhiều", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Khi có nhiều hàng hơn mức màn hình chứa được, hàng đầu tiên bắt đầu thấp hơn đồng hồ một chút thay vì ngay bên dưới, và các hàng cuối chờ bên dưới màn hình. Không có tác dụng với Hàng dọc theo cạnh dưới.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

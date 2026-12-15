@@ -5073,5 +5073,11 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"text": "Powiadomienie", "from": "Notice"},
  "apps.remoteKeys.speakerBarStyleBubble": {"text": "Bąbel", "from": "Bubble"},
  "srv.remoteKeys.badSpeakerBarStyle": {"text": "Wygląd musi być jednym z {styles}", "from": "The look must be one of {styles}"},
- "srv.volumeOverlay.soundSystem": {"text": "System audio", "from": "Sound system"}
+ "srv.volumeOverlay.soundSystem": {"text": "System audio", "from": "Sound system"},
+ "home.clockGap": {"text": "Odstęp pod zegarem", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Wyłączone", "from": "Off"},
+ "home.clockGap.small": {"text": "Mały", "from": "A little"},
+ "home.clockGap.medium": {"text": "Średni", "from": "Medium"},
+ "home.clockGap.large": {"text": "Duży", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Gdy rzędów jest więcej, niż mieści się na ekranie, pierwszy zaczyna się nieco poniżej zegara zamiast tuż pod nim, a ostatnie czekają poniżej ekranu. Bez efektu przy Rzędach na dole.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

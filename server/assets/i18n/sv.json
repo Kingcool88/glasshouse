@@ -5040,5 +5040,11 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Notis"},
  "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Bubbla"},
  "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Utseendet måste vara ett av {styles}"},
- "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ljudsystem"}
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ljudsystem"},
+ "home.clockGap": {"text": "Luft under klockan", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Av", "from": "Off"},
+ "home.clockGap.small": {"text": "Lite", "from": "A little"},
+ "home.clockGap.medium": {"text": "Mellan", "from": "Medium"},
+ "home.clockGap.large": {"text": "Mycket", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Med fler rader än som får plats på skärmen börjar den första raden en bit under klockan i stället för direkt under den, och de sista raderna väntar nedanför skärmen. Ingen effekt med Rader längst ner.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

@@ -5050,5 +5050,11 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Ilmoitus"},
  "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Kupla"},
  "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Ulkoasun on oltava jokin seuraavista: {styles}"},
- "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Äänijärjestelmä"}
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Äänijärjestelmä"},
+ "home.clockGap": {"from": "Space under the clock", "text": "Tilaa kellon alla"},
+ "home.clockGap.off": {"from": "Off", "text": "Pois"},
+ "home.clockGap.small": {"from": "A little", "text": "Vähän"},
+ "home.clockGap.medium": {"from": "Medium", "text": "Keskitaso"},
+ "home.clockGap.large": {"from": "A lot", "text": "Paljon"},
+ "home.clockGapDesc": {"from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.", "text": "Kun rivejä on enemmän kuin näytölle mahtuu, ensimmäinen rivi alkaa hieman kellon alapuolelta eikä heti sen alta, ja viimeiset rivit odottavat näytön alapuolella. Ei vaikutusta, kun Rivit alareunassa on käytössä."}
 }

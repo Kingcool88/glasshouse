@@ -5074,5 +5074,11 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"text": "Értesítés", "from": "Notice"},
  "apps.remoteKeys.speakerBarStyleBubble": {"text": "Buborék", "from": "Bubble"},
  "srv.remoteKeys.badSpeakerBarStyle": {"text": "A megjelenésnek ezek egyikének kell lennie: {styles}", "from": "The look must be one of {styles}"},
- "srv.volumeOverlay.soundSystem": {"text": "Hangrendszer", "from": "Sound system"}
+ "srv.volumeOverlay.soundSystem": {"text": "Hangrendszer", "from": "Sound system"},
+ "home.clockGap": {"text": "Hely az óra alatt", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Ki", "from": "Off"},
+ "home.clockGap.small": {"text": "Kevés", "from": "A little"},
+ "home.clockGap.medium": {"text": "Közepes", "from": "Medium"},
+ "home.clockGap.large": {"text": "Sok", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Ha több sor van, mint amennyi kifér a képernyőre, az első sor kicsivel az óra alatt kezdődik, nem közvetlenül alatta, az utolsók pedig a képernyő alatt várnak. A Sorok alul beállítással nincs hatása.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

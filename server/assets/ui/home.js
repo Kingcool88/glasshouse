@@ -586,6 +586,13 @@ function renderHome() {
     shapeSel.value = (st.layout && st.layout.iconShape) || 'auto';
     shapeSel.disabled = !homeWritable();
   }
+  const gapRow = q('home-clock-gap-row');
+  if (gapRow) gapRow.hidden = !st.supported.ok;
+  const gapSel = q('home-clock-gap-sel');
+  if (gapSel) {
+    gapSel.value = (st.layout && st.layout.clockGap) || 'off';
+    gapSel.disabled = !homeWritable();
+  }
   const clockSel = q('home-clock-position-sel');
   if (clockSel) {
     clockSel.value = (st.layout && st.layout.clockPosition) || 'auto';
@@ -2820,6 +2827,10 @@ function homeSnow(value) {
 
 function homeSnowSettle() {
   homeSaveLayout({ snowSettle: !(homeLayout && homeLayout.snowSettle !== false) });
+}
+
+function homeClockGap(value) {
+  homeSaveLayout({ clockGap: value });
 }
 
 function homeClockPosition(value) {

@@ -4920,5 +4920,11 @@
  "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Notification"},
  "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Bulle"},
  "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "L'apparence doit être l'une de {styles}"},
- "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Système audio"}
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Système audio"},
+ "home.clockGap": {"text": "Espace sous l’horloge", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Désactivé", "from": "Off"},
+ "home.clockGap.small": {"text": "Un peu", "from": "A little"},
+ "home.clockGap.medium": {"text": "Moyen", "from": "Medium"},
+ "home.clockGap.large": {"text": "Beaucoup", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Avec plus de rangées que l’écran n’en contient, la première commence un peu sous l’horloge plutôt que juste en dessous, et les dernières attendent sous l’écran. Sans effet avec Rangées en bas.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }
