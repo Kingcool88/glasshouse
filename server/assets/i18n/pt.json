@@ -4909,5 +4909,16 @@
  "ctl.channels.search": {"text": "Procurar canais…", "from": "Search channels…"},
  "ctl.channels.tv": {"text": "TV", "from": "TV"},
  "ha.voice.onMicOnly": {"text": "Mantenha premido o botão do microfone ou AI, fale e solte.", "from": "Hold the microphone or AI button, speak, and let go."},
- "ha.voice.offMicOnly": {"text": "Ligado, o botão do microfone ou AI escuta para o Home Assistant. A entrada de voz da LG mantém-se ativa para isso.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."}
+ "ha.voice.offMicOnly": {"text": "Ligado, o botão do microfone ou AI escuta para o Home Assistant. A entrada de voz da LG mantém-se ativa para isso.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."},
+ "apps.remoteKeys.speakerBarStyle": {"text": "Aspeto", "from": "Look"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"text": "Como o volume do sistema de som é mostrado: uma pílula vertical na margem direita, uma cápsula de vidro, um anel no canto, uma linha no topo, segmentos acesos, um aviso no topo ou uma bolha que se enche.", "from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills."},
+ "apps.remoteKeys.speakerBarStylePill": {"text": "Pílula", "from": "Pill"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"text": "Vidro", "from": "Glass"},
+ "apps.remoteKeys.speakerBarStyleRing": {"text": "Anel", "from": "Ring"},
+ "apps.remoteKeys.speakerBarStyleLine": {"text": "Linha", "from": "Line"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"text": "Segmentos", "from": "Segments"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"text": "Aviso", "from": "Notice"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"text": "Bolha", "from": "Bubble"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"text": "O aspeto tem de ser um de {styles}", "from": "The look must be one of {styles}"},
+ "srv.volumeOverlay.soundSystem": {"text": "Sistema de som", "from": "Sound system"}
 }

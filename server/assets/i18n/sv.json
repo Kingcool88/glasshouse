@@ -5029,5 +5029,16 @@
  "ctl.channels.search": {"text": "Sök kanaler…", "from": "Search channels…"},
  "ctl.channels.tv": {"text": "TV", "from": "TV"},
  "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Håll in mikrofon- eller AI-knappen, prata och släpp."},
- "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Påslaget lyssnar mikrofon- eller AI-knappen efter Home Assistant. LG:s röstinmatning hålls igång för det."}
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Påslaget lyssnar mikrofon- eller AI-knappen efter Home Assistant. LG:s röstinmatning hålls igång för det."},
+ "apps.remoteKeys.speakerBarStyle": {"from": "Look", "text": "Utseende"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.", "text": "Hur ljudsystemets volym visas: en stående kapsel vid högerkanten, en glaskapsel, en ring i hörnet, en linje längs överkanten, tända segment, en notis upptill eller en bubbla som fylls."},
+ "apps.remoteKeys.speakerBarStylePill": {"from": "Pill", "text": "Kapsel"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"from": "Glass", "text": "Glas"},
+ "apps.remoteKeys.speakerBarStyleRing": {"from": "Ring", "text": "Ring"},
+ "apps.remoteKeys.speakerBarStyleLine": {"from": "Line", "text": "Linje"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"from": "Segments", "text": "Segment"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Notis"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Bubbla"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Utseendet måste vara ett av {styles}"},
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ljudsystem"}
 }

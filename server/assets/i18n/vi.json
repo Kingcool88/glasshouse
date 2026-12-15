@@ -4903,5 +4903,16 @@
  "ctl.channels.search": {"text": "Tìm kênh…", "from": "Search channels…"},
  "ctl.channels.tv": {"text": "TV", "from": "TV"},
  "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Giữ nút micrô hoặc AI, nói rồi thả ra."},
- "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Khi bật, nút micrô hoặc AI sẽ nghe cho Home Assistant. Tính năng nhập giọng nói của LG vẫn chạy cho việc này."}
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Khi bật, nút micrô hoặc AI sẽ nghe cho Home Assistant. Tính năng nhập giọng nói của LG vẫn chạy cho việc này."},
+ "apps.remoteKeys.speakerBarStyle": {"from": "Look", "text": "Kiểu"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.", "text": "Cách hiển thị âm lượng của hệ thống âm thanh: viên thuốc dựng đứng ở mép phải, viên nang kính, vòng tròn ở góc, đường kẻ dọc mép trên, các đoạn sáng, thông báo ở trên cùng hoặc bong bóng được lấp đầy."},
+ "apps.remoteKeys.speakerBarStylePill": {"from": "Pill", "text": "Viên thuốc"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"from": "Glass", "text": "Kính"},
+ "apps.remoteKeys.speakerBarStyleRing": {"from": "Ring", "text": "Vòng tròn"},
+ "apps.remoteKeys.speakerBarStyleLine": {"from": "Line", "text": "Đường kẻ"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"from": "Segments", "text": "Phân đoạn"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Thông báo"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Bong bóng"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Kiểu phải là một trong {styles}"},
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Hệ thống âm thanh"}
 }

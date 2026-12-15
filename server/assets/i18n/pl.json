@@ -5062,5 +5062,16 @@
  "ctl.channels.search": {"text": "Szukaj kanałów…", "from": "Search channels…"},
  "ctl.channels.tv": {"text": "TV", "from": "TV"},
  "ha.voice.onMicOnly": {"text": "Przytrzymaj przycisk mikrofonu lub AI, mów i puść.", "from": "Hold the microphone or AI button, speak, and let go."},
- "ha.voice.offMicOnly": {"text": "Po włączeniu przycisk mikrofonu lub AI słucha dla Home Assistant. Wejście głosowe LG pozostaje do tego włączone.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."}
+ "ha.voice.offMicOnly": {"text": "Po włączeniu przycisk mikrofonu lub AI słucha dla Home Assistant. Wejście głosowe LG pozostaje do tego włączone.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."},
+ "apps.remoteKeys.speakerBarStyle": {"text": "Wygląd", "from": "Look"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"text": "Jak wyświetla się głośność systemu audio: pionowa kapsułka przy prawej krawędzi, szklana kapsułka, pierścień w rogu, linia u góry, podświetlane segmenty, powiadomienie u góry lub wypełniający się bąbel.", "from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills."},
+ "apps.remoteKeys.speakerBarStylePill": {"text": "Kapsułka", "from": "Pill"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"text": "Szkło", "from": "Glass"},
+ "apps.remoteKeys.speakerBarStyleRing": {"text": "Pierścień", "from": "Ring"},
+ "apps.remoteKeys.speakerBarStyleLine": {"text": "Linia", "from": "Line"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"text": "Segmenty", "from": "Segments"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"text": "Powiadomienie", "from": "Notice"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"text": "Bąbel", "from": "Bubble"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"text": "Wygląd musi być jednym z {styles}", "from": "The look must be one of {styles}"},
+ "srv.volumeOverlay.soundSystem": {"text": "System audio", "from": "Sound system"}
 }
