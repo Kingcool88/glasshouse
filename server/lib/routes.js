@@ -1647,6 +1647,9 @@ function handleHomeRoute(req, res, u, pathname) {
         }
       });
     }
+    if (pathname === '/api/home/accent') {
+      return reply({ ok: true, accent: homeModule.overlayAccent() });
+    }
     if (pathname === '/api/home/catalogue') {
       return homeModule.catalogueReply(function (c) {
         if (c && typeof c === 'object') c.clockHour12 = clockHour12();

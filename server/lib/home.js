@@ -233,6 +233,18 @@ var COLOUR_PRESETS = [
   { id: 'lilac', text: '#e0d9f6', accent: '#a98ff0' }
 ];
 /*
+ * The accent the TV's overlays take from Glasshouse Home's colours (the input
+ * bar, the level bars and the voice card drawn by the input bar's app): the
+ * one chosen, the view's own look's (colours null), or null where Home keeps
+ * the pure white of its default, and the overlays keep their own colours.
+ */
+function overlayAccent() {
+  var c = layoutOf(readConfig()).colours;
+  var own = COLOUR_PRESETS.filter(function (p) { return p.own; })[0];
+  var accent = c ? validHexColour(c.accent) : own.accent;
+  return accent && accent !== '#ffffff' ? accent : null;
+}
+/*
  * Tile highlight colours offered on the TV app (any #rrggbb can be picked on
  * the browser dashboard). Default (null) uses the view's built-in charcoal fill
  * (#141310).
@@ -5826,6 +5838,7 @@ module.exports = {
   normalise: normalise,
   hideApps: hideApps,
   layout: function () { return layoutOf(readConfig()); },
+  overlayAccent: overlayAccent,
   programme: programme,
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,
