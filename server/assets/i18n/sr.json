@@ -17157,12 +17157,20 @@
     "from": "Fetching the next painting…"
   },
   "ss.art.fitDesc": {
-    "text": "Cela slika na crnoj pozadini ili ispunjavanje celog ekrana uz isecanje ivica.",
-    "from": "The whole picture on black, or filling the screen with its edges cropped."
+    "text": "Cela slika na crnoj pozadini ili u paspartuu, ili ispunjavanje celog ekrana uz isecanje ivica.",
+    "from": "The whole picture on black or on a mat, or filling the screen with its edges cropped."
   },
   "ss.art.fitFill": {
     "text": "Ispuni ekran",
     "from": "Fill the screen"
+  },
+  "ss.art.fitMat": {
+    "text": "Sa svetlim paspartuom",
+    "from": "On a light mat"
+  },
+  "ss.art.fitMatDark": {
+    "text": "Sa tamnim paspartuom",
+    "from": "On a dark mat"
   },
   "ss.art.fitTitle": {
     "text": "Uklapanje",
