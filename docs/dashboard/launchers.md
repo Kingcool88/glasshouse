@@ -4,7 +4,11 @@ The **Home** tab chooses what opens when you press **Home** (or **Back** at the 
 
 ## Choose your launcher
 
-Preview cards on the **Home** tab's **Launchers** sub-tab switch between the built-in launchers, any installed community launchers, and your own custom launcher on a single click:
+Go to **Home → Launchers** and select a card to switch launchers.
+
+**Prism 3D**, **Solstice** and **Meridian** are official Glasshouse launchers available as optional downloads. Select **Download** to install one without changing the current launcher. Select its card again to use it. Open **Community** to update or remove it.
+
+![Official launcher downloads under Choose your launcher](../screenshots/official-launchers.jpg)
 
 | Launcher | How it works | Availability |
 | :--- | :--- | :--- |
@@ -12,6 +16,9 @@ Preview cards on the **Home** tab's **Launchers** sub-tab switch between the bui
 | **[Glasshouse Home](home.md#what-is-on-screen)** | Full-featured replacement with live preview, wallpapers, clock, weather, Home Assistant controls, IPTV guide, and customisable rows for Apps, Recommended, Inputs, and Channels. | Every webOS version; [untried versions](../tested-tvs.md#launchers-and-overlays-by-webos-version) show a warning |
 | **[Glasshouse Minimal](#glasshouse-minimal)** | Distraction-free two-column text list of your apps and inputs plus a pixel-shifting clock on pure black. | Same as Glasshouse Home |
 | **[Glasshouse Bar](#glasshouse-bar)** | An overlay row along the bottom of the screen over whatever is playing, with your apps, inputs, and optional Home Assistant controls, keeping LG's Home in place underneath. | webOS 4–10, and 11 on a TV Glasshouse lists |
+| **Prism 3D** | Browse apps on a rotating gallery of glass tiles. | Download, requires WebGL 1 |
+| **Solstice** | A floating dock over a lake at sunset. | Download |
+| **Meridian** | A globe that turns as you browse. | Download |
 | **Installed community launchers** | Third-party launchers installed from the **Community** sub-tab appear directly alongside the built-ins as selectable cards. | Same as Glasshouse Home (filtered by `requires`) |
 | **[Custom](#custom-launcher)** | Replaces LG's Home with an uploaded `.ipk`/`.zip`/`.html` app or a full-screen web URL (such as Home Assistant). | Same as Glasshouse Home |
 
@@ -67,15 +74,33 @@ Its app, `com.tvweb.homebar`, has no tile of its own. It is kept loaded in the b
 
 The Home button on the web dashboard's remote opens it too. A phone remote app that opens LG's Home directly, rather than pressing Home, opens LG's Home, as Glasshouse Bar leaves it in place. With the Magic Remote, a notch of the scroll wheel moves the row a tile, and resting the pointer near either end of the row steps it along, as on Glasshouse Home. **Smooth scrolling**, under Animations on the Home tab, applies to the Bar too: off, the row jumps rather than glides.
 
+On Glasshouse Bar and the Home Assistant bar, moving quickly through tiles skips the zoom animation. The highlighted tile stays enlarged.
+
 **Clock**, under **Glasshouse Bar** on the Home tab and in the TV app, switches the time above the right end of Glasshouse Bar and the Home Assistant bar on or off (on by default). When the Home Assistant control bar has at least one entity, **Home Assistant bar tile**, under **Glasshouse Bar** on the Home tab and in the TV app, adds a **Home Assistant** tile at the end of Glasshouse Bar that opens the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar).
 
-![Glasshouse Bar along the bottom of the TV screen with the focused Home Assistant shortcut tile at the end and the matching clock above](../screenshots/home-bar-ha.png)
+Point at an app or move the highlight with the arrow keys to see its name above the bar. Turn off **App labels** beside **Clock** to hide app names here and on Glasshouse Home. Input names stay visible. Switch it off to return to the original bars.
+
+![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg)
 
 ## Custom launcher
 
 A home screen of your own can take Glasshouse Home's place: a launcher you have written or downloaded, or a web page such as a Home Assistant dashboard. Everything above still applies to it. The Home and Back buttons open it, it opens when the TV wakes on Home, holding **Home** opens LG's Home, and if it stops working, LG's Home takes its place by itself.
 
 Third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) are browsed and installed on the **Home** tab's **Community** sub-tab (including installing an unlisted GitHub or `.zip` link when **Install app from a URL or file** is enabled). Once installed, each community launcher appears as its own card under **Choose your launcher** on the **Launchers** sub-tab.
+
+If the launcher [offers an accent colour](../development/WRITING-LAUNCHERS.md#accent-colour), open **Home → Home customisation → Colours**. Choose a swatch or open the square colour picker for a custom shade. The launcher reloads with the new accent. **Restore original** returns to its default. Each launcher remembers its own choice across updates.
+
+![Meridian accent controls with gold selected](../screenshots/launcher-accent.png)
+
+![Meridian with gold highlights on an LG OLED65B8SLC](../screenshots/launcher-accent-meridian.jpg)
+
+For launchers that [support wallpaper changes](../development/WRITING-LAUNCHERS.md#wallpaper), open **Home → Home customisation → Launcher wallpaper**. Choose a JPEG, PNG or WebP picture up to 25 MB, or select a colour with the swatch and press **Solid colour**. The launcher reloads within a few seconds. Prism 3D and Solstice each keep their own background across updates. **Restore original** deletes the replacement and brings back the bundled artwork.
+
+![Prism 3D wallpaper controls on the Home tab](../screenshots/launcher-wallpaper.png)
+
+![Prism 3D with Solstice’s artwork on an LG OLED65B8SLC](../screenshots/launcher-wallpaper-prism.jpg)
+
+If the launcher [has settings of its own](../development/WRITING-LAUNCHERS.md#settings), open **Home → Home customisation → Launcher settings**. Each change is saved at once and reaches the launcher within a few seconds, without reloading it. **Restore defaults** puts back the launcher's own values. Settings are kept across updates of the launcher and removed with it.
 
 Launchers that [support the wheel](../development/WRITING-LAUNCHERS.md) follow the same **Navigation** setting. In Prism 3D 1.1.2, **Left and right** moves between tiles and **Up and down** changes rows. Web pages handle scrolling themselves.
 

@@ -1091,6 +1091,36 @@
         onchange="saveScreenTime({ appAction: this.value })"></select></div>
     </div>
   </div>
+  <!-- Power off when the remote isn't used (lib/idlepoweroff). -->
+  <div class="prot-table" id="idle-off-table">
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="idle-off-lbl" data-t="adv.idleOff">Power off when the remote isn’t used</div>
+        <div class="prot-desc" data-t="adv.idleOff.desc">Switches the TV off once no button has been pressed on its remote
+          for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button
+          keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.</div>
+        <div class="prot-desc st-note" id="idle-off-note" hidden></div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="idle-off" aria-labelledby="idle-off-lbl"
+        onchange="saveIdleOff({ minutes: Number(this.value) })"></select></div>
+    </div>
+    <div class="prot-row" id="idle-off-volume-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.idleOff.volume">Volume buttons count as use</div>
+        <div class="prot-desc" data-t="adv.idleOff.volume.desc">Off, changing the volume or muting does not keep the TV on,
+          so music still stops overnight.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="idle-off-volume" onclick="toggleIdleOff('volumeCounts')">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="idle-off-game-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.idleOff.game">Keep on in Game mode</div>
+        <div class="prot-desc" data-t="adv.idleOff.game.desc">A game console’s controller presses nothing on the TV, so while
+          the picture is in Game mode the TV is not switched off.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="idle-off-game" onclick="toggleIdleOff('skipGame')">&mdash;</button></div>
+    </div>
+  </div>
 
   <div class="pv-sec adv-sec" id="adv-updates" data-t="adv.systemUpdates">System updates</div>
   <div class="prot-table">
@@ -1948,9 +1978,16 @@
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
   </div>
-  <div class="home-group" id="home-g-bar">
+  <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
   <div class="prot-table home-custom-table">
+    <div class="prot-row" id="home-bar-app-labels-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.showAppLabels">App labels</div>
+        <div class="prot-desc" data-t="home.showAppLabelsDesc">Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-bar-app-labels" onclick="homeShow('showAppLabels')">&mdash;</button></div>
+    </div>
     <div class="prot-row home-gh-row home-bar-row" id="home-bar-clock-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.bar.clock">Clock</div>
@@ -2064,6 +2101,49 @@
       </div>
     </div>
   </div>
+  <div class="home-group" id="home-g-launcher-colours" hidden>
+    <div class="pv-g" data-t="home.colours.title">Colours</div>
+    <div class="prot-row" id="home-launcher-accent" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="home-launcher-accent-title"></div>
+        <div class="home-wall-tools">
+          <label><span data-t="home.colours.accent">Accent</span>
+            <input type="color" id="home-launcher-colour" onchange="homeSaveLauncherAccent(this.value)">
+          </label>
+          <span id="home-launcher-swatches"></span>
+          <button type="button" class="pill idle" id="home-launcher-accent-reset" onclick="homeSaveLauncherAccent(null)" data-t="home.launcher.wallReset">Restore original</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="home-group" id="home-g-launcher-wall" hidden>
+    <div class="pv-g" data-t="home.launcher.wallpaper">Launcher wallpaper</div>
+    <div class="prot-row" id="home-launcher-wall" hidden>
+      <img id="home-launcher-wall-preview" alt="">
+      <div class="prot-main">
+        <div class="prot-title" id="home-launcher-wall-title"></div>
+        <div class="prot-desc" data-t="home.launcher.wallHelp">JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.</div>
+        <div class="home-wall-tools">
+          <input id="home-launcher-wall-file" type="file" hidden accept="image/jpeg,image/png,image/webp" onchange="homeLauncherPicture(this)">
+          <button type="button" class="pill idle" onclick="homeLauncherPickPicture()" data-t="home.launcher.wallPick">Choose picture</button>
+          <span class="home-wall-solid">
+            <input id="home-launcher-wall-colour" type="color" value="#101830" aria-label="Solid colour" data-t-aria-label="home.launcher.wallColour">
+            <button type="button" class="pill idle" onclick="homeLauncherSolid()" data-t="home.launcher.wallColour">Solid colour</button>
+          </span>
+          <button type="button" class="pill idle" id="home-launcher-wall-reset" onclick="homeSaveLauncherWall(null)" data-t="home.launcher.wallReset">Restore original</button>
+        </div>
+        <div id="home-launcher-wall-note" role="status"></div>
+      </div>
+    </div>
+  </div>
+  <div class="home-group" id="home-g-launcher-settings" hidden>
+    <div class="pv-g" data-t="home.launcher.settings">Launcher settings</div>
+    <div id="home-launcher-settings"></div>
+    <div class="prot-row" id="home-launcher-settings-end" hidden>
+      <div class="prot-main"><div class="prot-desc" id="home-launcher-settings-note" role="status"></div></div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-launcher-settings-reset" onclick="homeLauncherSettingsReset()" data-t="home.launcher.settingsDefaults">Restore defaults</button></div>
+    </div>
+  </div>
   <div class="home-group" id="home-g-navigation" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.navigation">Navigation</div>
   <div class="prot-table home-custom-table">
@@ -2148,7 +2228,7 @@
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.showAppLabels">App labels</div>
-        <div class="prot-desc" data-t="home.showAppLabelsDesc">Under each app icon on Glasshouse Home and Glasshouse Bar. Off leaves the icons on their own.</div>
+        <div class="prot-desc" data-t="home.showAppLabelsDesc">Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-show-app-labels" onclick="homeShow('showAppLabels')">&mdash;</button></div>
     </div>
@@ -3568,6 +3648,7 @@
     <div class="prot-main">
       <div class="prot-title" id="tools-debug-title" data-t="tools.debug.title">Debug logging</div>
       <div class="prot-desc" id="tools-debug-description" data-t="tools.debug.desc">Records a sample of TV service calls and remote key timings. Stops when the timer ends or Glasshouse restarts.</div>
+      <div class="prot-desc" data-t="tools.debug.processes">Diagnostics include app names and current CPU and memory usage.</div>
     </div>
     <div class="tools-buttons">
       <select class="pill-sel" id="tools-debug-duration" aria-labelledby="tools-debug-title">
@@ -3818,6 +3899,29 @@
   <div class="tvm-foot">
     <div id="tvm-toast" class="tvm-toast" role="status" aria-live="polite" hidden></div>
     <div id="tvm-dock" class="tvm-dock" role="toolbar" aria-label="Selected channels" data-t-aria-label="home.tvm.bar.label" hidden></div>
+  </div>
+  <div id="tvm-bulk" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmBulkClose()">
+    <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-bulk-h" onsubmit="event.preventDefault();tvmBulkSave();">
+      <h3 id="tvm-bulk-h"></h3>
+      <div class="tvm-bulk-fields">
+        <label><span data-t="home.tvm.bulk.find">Find</span>
+          <input type="text" id="tvm-bulk-find" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+        <label><span data-t="home.tvm.bulk.replace">Replace with (empty removes it)</span>
+          <input type="text" id="tvm-bulk-with" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+        <label><span data-t="home.tvm.bulk.start">Add at the start</span>
+          <input type="text" id="tvm-bulk-start" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+        <label><span data-t="home.tvm.bulk.end">Add at the end</span>
+          <input type="text" id="tvm-bulk-end" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+      </div>
+      <label class="tvm-check"><input type="checkbox" id="tvm-bulk-tags" onchange="renderTvmBulk()"> <span data-t="home.tvm.bulk.tags">Keep the quality, such as FHD, in the new names</span></label>
+      <div class="tvm-sub" id="tvm-bulk-note" role="status" aria-live="polite"></div>
+      <ul class="tvm-bulk-list" id="tvm-bulk-list"></ul>
+      <div class="btns">
+        <button type="submit" class="on" id="tvm-bulk-save"></button>
+        <button type="button" id="tvm-bulk-restore" onclick="tvmBulkRestore()" data-t="home.tvm.bulk.restore">Provider’s names back</button>
+        <button type="button" onclick="tvmBulkClose()" data-t="common.cancel">Cancel</button>
+      </div>
+    </form>
   </div>
 </div>
 

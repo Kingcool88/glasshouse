@@ -4,6 +4,16 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Native compressed audio on a G3 (webOS 11)
+
+In DLNA tests on 16 December 2026 both six-channel AC-3 and DTS core files
+had eight channels on decoder out0 and two on the encoded out1. The first
+port naming the codec was out0 for dec_ddp and out1 for dec_dtsx. Neither
+in0 nor getAudioInputProperty supplied a channel count. The TV reported
+Pass-Through with eARC on. An Atmos sample retained the Atmos flag at the
+ARC node, and a DTS:X sample showed DTS-HD MA there on repeat. These are
+TV observations. The receiver's active decoding mode remains unknown.
+
 ## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
 
 On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4
@@ -2349,6 +2359,16 @@ WebAppMgr restarted, or turning Developer Mode off closes it.
 A 50NANO753PR on firmware 03.53.45 (webOS 6.5.3, kernel 4.4.84) has no
 `ip_tables` either, and no `tcpdump` or `strace`.
 
+## Identifying web app processes (OLED65B8SLC, webOS 4.4.3 and OLED42C24LA, webOS 9.2.2)
+
+On both TVs, `com.webos.applicationManager/running` returned a
+`webprocessid` matching the Linux PID of each running web app's
+`WebAppMgr --type=renderer`, including preloaded bars. On the B8,
+Glasshouse Home still had a renderer while HDMI 2 was in front.
+On the C2 the shared browser's command line included the LG browser's
+app directory even when that app was absent from the running list.
+Neither the browser nor `surface-manager` had an individual app owner.
+
 ## App jails and DNS (50NANO753PR, webOS 6.5.3)
 
 Native apps run in a jail, `/var/palm/jail/<id>`, made by `/usr/bin/jailer`
@@ -2390,8 +2410,8 @@ ThinQ adapters, and `wap`.
   ran 34 s in, YouTube was opened from Home at 36 s (its jail reset then), and
   the server was listening at 48 s. That YouTube kept the TV's DNS until it
   left the screen 7 minutes later and a new YouTube process started.
-- **Web apps cannot be told apart.** They all run in WebAppMgr, one process
-  outside any jail. (webOS 4.4.3, B8; webOS 9.2.2, C2)
+- **Web apps share the browser's DNS environment.** WebAppMgr's browser
+  runs outside the per-app jails. Individual renderers have their own PIDs.
 
 The compositor (surface-manager) runs every remote key through a chain of
 JavaScript filters named in the configd key
@@ -2678,7 +2698,14 @@ compositor a new chain destroys the loader, not what it made.
   to 13 s after a press. A C3 (webOS 11.2.0) refused the block outright,
   `errorCode` 1 "exist in listLaunchPoint: amazon.alexa.view": the view has a
   launch point there (`hidden: false`), and sam will not block an app that
-  has one (#1498).
+  has one (#1498). A G5 (OLED65G55LW, webOS 11.2.0, firmware 43.21.96) gave
+  the same answer for a hidden launch point (`hidden: true`); its sam lists
+  `amazon.alexa.view` in `DefaultBlockedAppList` in `/etc/palm/sam-conf-tv.json`.
+  The same block with `forceBlockSystemApp: true` returned true, `getAppInfo`
+  then answered "Invalid appId", and the launch point was gone from
+  `listLaunchPoints`. `releaseBlockSystemApp` brought both back, the launch
+  point with `hidden: false`; `updateLaunchPoint` with `hidden: true` hid it
+  again.
 - **Toasts can be refused, not closed.** `notification/closeToast` with a
   toast's id returned true and the toast stayed its 5 s. After
   `notification/disable` (`exceptions` optional), `createToast` was answered
@@ -4361,6 +4388,10 @@ Read only, from `luna-send`:
   discovered list first.
 - A device that is off reads `connecting` in `getPairedDevices` for over 12 s
   after `connect` before going back to `disconnected` (B8).
+- On an OLED65C9PUA (webOS 4.10.2), the `bt_soundbar` setting corresponds
+  to the `mastervolume_ext_speaker_bt` scenario from `com.webos.audio/getVolume`
+  while headphones play. The scenario names the active route. The settings
+  service takes the setting key.
 - On the C2, connecting switched the sound output to `bt_soundbar`, showed
   LG's toast, and 2 s later `getSystemSettingValues` for `pictureMode` listed
   `game` as `visible: false`; the picture mode changed, to `normal`, with a

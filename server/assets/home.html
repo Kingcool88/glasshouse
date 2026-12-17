@@ -319,22 +319,23 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 /* More rows than fit (a tuner's channels and IPTV's under Apps and
    Inputs) scroll within this area, keeping the row in focus in view, so
    the clock above them stays clear. */
-#rows{position:absolute;left:0;right:0;top:296px;bottom:40px;overflow:hidden;
+#rows{position:absolute;left:0;right:0;top:296px;bottom:40px;overflow:hidden}
+#rowStack{position:relative;height:100%;will-change:transform;
   display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
-#rows.scrolled{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px)}
-#rows:before,#rows:after{content:"";-webkit-flex:1 1 0;flex:1 1 0}
+#rows.scrolled:not([data-wheeling]){-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px)}
+#rowStack:before,#rowStack:after{content:"";-webkit-flex:1 1 0;flex:1 1 0}
 /* Along the bottom, as on LG's Home: the row in focus sits at the bottom and
    the rows after it wait below the screen. A spacer the area's height above
    the rows lets even the first row scroll down to the bottom; moving down a
    row scrolls the rows up by one (keepRowInView). */
-.rows-bottom #rows:before{-webkit-flex:0 0 auto;flex:0 0 auto;height:100%}
-.rows-bottom #rows:after{-webkit-flex:0 0 0;flex:0 0 0}
+.rows-bottom #rowStack:before{-webkit-flex:0 0 auto;flex:0 0 auto;height:100%}
+.rows-bottom #rowStack:after{-webkit-flex:0 0 0;flex:0 0 0}
 /* Space under the clock (clockGap): rows too tall for the area would start
    right under the top strip, so the spacer above them keeps this much and the
    last rows wait below the screen instead. */
-.gap-small:not(.rows-bottom) #rows:before{min-height:64px}
-.gap-medium:not(.rows-bottom) #rows:before{min-height:112px}
-.gap-large:not(.rows-bottom) #rows:before{min-height:160px}
+.gap-small:not(.rows-bottom) #rowStack:before{min-height:64px}
+.gap-medium:not(.rows-bottom) #rowStack:before{min-height:112px}
+.gap-large:not(.rows-bottom) #rowStack:before{min-height:160px}
 
 /* Alternative View (#999): a smaller clock on the right, Last watched to its
    left, and the rows as rounded, translucent tiles, titled only while arranging. */
@@ -365,7 +366,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .alternative .app .fold{width:100px;height:100px;padding:9px}
 .alternative .app .fold i,.alternative .app .fold i img{width:37px;height:37px}
 .alternative .app .fold i{line-height:37px;font-size:18px}
-.alternative .dev{width:420px;min-height:128px}
+.alternative .dev{width:415px;min-height:128px}
 .alternative .dev .nm{font-size:26px}
 .alternative .dev .path,.alternative .dev .st{font-size:17px}
 /* Clock position (#clockPosition): auto leaves each view's own place, left or
@@ -424,8 +425,8 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .arranging .row.active .slot{color:#ece7df;border-color:#e9ad55;border-style:solid}
 .arranging .row.held-row .slot{border-style:dashed;background:#231d12}
 .row{margin-bottom:22px}
-.row h2{padding:0 112px;font-size:25px;font-weight:400;color:#a39d93;margin-bottom:10px}
-.row h2 span{color:#6b665e;margin-left:14px}
+.row h2{padding:0 112px;font-size:25px;font-weight:600;color:#ece7df;margin-bottom:10px}
+.row h2 span{font-size:21px;font-weight:400;color:#b5b1ac;margin-left:18px}
 .wrap{position:relative;overflow:hidden;margin:0 90px;padding:6px 22px}
 /* Moved by script, a frame at a time (scrollTrack). Relative, so a tile's
    offsetLeft is always from the track, also before it has been moved; its own
@@ -443,11 +444,22 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .wrap .edge.r:after{right:28px;-webkit-transform:rotate(-135deg);transform:rotate(-135deg)}
 .wrap.more-l .edge.l,.wrap.more-r .edge.r{opacity:1}
 
-.tile{position:relative;-webkit-flex:0 0 auto;flex:0 0 auto;margin-right:8px;padding:16px 20px 18px;border-radius:6px;
-  outline:2px solid transparent;opacity:.8;
+.tile{position:relative;-webkit-flex:0 0 auto;flex:0 0 auto;margin-right:8px;padding:16px 20px 18px;border-radius:16px;
+  outline:3px solid transparent;opacity:.9;
   -webkit-transition:background-color .12s,outline-color .12s,-webkit-transform .12s;transition:background-color .12s,outline-color .12s,transform .12s}
-.row:not(.active) .tile{opacity:.58}
-.tile.focus{background:rgba(20,19,16,.86);outline-color:#ece7df;opacity:1}
+/* During wheel bursts each new row would repaint the previous tiles'
+   fades. Keep the highlight immediate and restore the top mask at rest. */
+#rows[data-wheeling] .tile{-webkit-transition:none;transition:none}
+/* .9 x .944 keeps inactive tiles at .85. Inputs, cards and Arrange
+   have their own opacity rules. */
+#stage:not(.cards):not(.arranging) #rows[data-wheeling] .row:not(.active):not([data-key="dev"]) .track{opacity:.944}
+#stage:not(.cards):not(.arranging) #rows[data-wheeling] .row:not(.active):not([data-key="dev"]) .tile{opacity:.9}
+#rows[data-wheeling] .track{will-change:transform,opacity}
+/* Isolate the remembered selection in each row during vertical scrolling.
+   Promoting every tile would waste memory on long rows. */
+#rows[data-wheeling] .tile[data-selected]{will-change:opacity}
+.row:not(.active) .tile{opacity:.85}
+.tile.focus{background:rgba(255,255,255,.11);outline-color:#ece7df;opacity:1}
 
 .app{width:168px;padding:14px;text-align:center}
 .app img,.app .mono{display:block;width:112px;height:112px;margin:0 auto;border-radius:14px}
@@ -499,30 +511,33 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 /* The pulse on the app in focus (layout focusPulse) and how see-through the
    cards are (layout cardFade) follow the owner's choices: see applyCardLook. */
 
-.dev{width:470px;min-height:142px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
-  -webkit-justify-content:space-between;justify-content:space-between}
+/* Four inputs fit between the 112px margins, with three 8px gaps. */
+.dev{width:418px;min-height:142px;padding:14px 20px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
+  -webkit-justify-content:center;justify-content:center}
 .dev .dhead{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-width:0}
 .dev .dtx{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-.dev .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:56px;height:56px;margin-right:18px;color:#ece7df}
+.dev .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px;color:#ece7df}
 .dev .dico svg{display:block;width:100%;height:100%}
 .alternative .dev .dico{width:46px;height:46px;margin-right:14px}
 .dev .nm{font-family:'Outfit',sans-serif;font-size:30px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dev .path{font-size:20px;color:#a39d93;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dev .st{margin-top:12px;font-size:19px;color:#6b665e;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between}
-.dev .st em{font-style:normal}
+.dev .path{font-size:20px;color:#ddd9d3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev .st{margin-top:10px;font-size:19px;color:#bbb7b1;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between}
+.dev .st em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dev .st span{margin-left:10px;-webkit-flex-shrink:0;flex-shrink:0}
+.dev .path:empty,.dev .st span:empty{display:none}
 .dev.last .st em{color:#e9ad55}
-.row .dev.unused{opacity:.3}
+.row .dev.unused{opacity:.48}
 .row .dev.unused.focus{opacity:.6}
 .dev.last .st em:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e9ad55;margin-right:10px;vertical-align:2px}
 
-.ch{width:224px;height:176px}
-.ch .num{font-family:'Outfit',sans-serif;font-size:48px;line-height:.9;font-weight:300}
-.ch .nm{font-size:21px;color:#a39d93;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ch .prog{font-size:21px;font-weight:600;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ch .bar{height:2px;background:#2a2825;margin-top:10px}
+.ch{width:224px;height:176px;padding:14px 20px}
+.ch .num{font-family:'Outfit',sans-serif;font-size:40px;line-height:1;font-weight:300}
+.ch .nm{font-size:21px;color:#ddd9d3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .prog{font-size:21px;font-weight:600;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .bar{height:3px;background:#494643;margin-top:8px}
 .ch .bar i{display:block;height:100%;background:#a39d93}
 .ch.focus .bar i{background:#ece7df}
-.ch .next{font-size:17px;color:#6b665e;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .next{font-size:17px;color:#bbb7b1;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* The apps' recommendations: each app's own picture, 16:9 */
 /* border-box: the 240px picture and 10px each side, so the focus outline frames all of it */
@@ -819,7 +834,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     <div id="board" class="none"><div id="boardTitle"></div><div id="boardLines"></div></div>
   </section>
 
-  <main id="rows"></main>
+  <main id="rows"><div id="rowStack"></div></main>
   <div id="wxCredit"></div>
   <div id="news" class="none"><div id="newsRun"></div></div>
   <div id="rail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="word" data-t="home.search.rail">Search</span></div>
@@ -1498,7 +1513,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // row and image (130 ms each time on a G3, webOS 9.2.2).
     var changed = rowsStale || html !== renderedRows;
     if (changed) {
-      var rowsEl = $('rows'), kinds = layout.rows.join(',');
+      var rowsEl = $('rowStack'), kinds = layout.rows.join(',');
       if (trace) trace.rebuilds++;
       parkPreview();
       if (renderedRows && kinds === renderedKinds && rowsEl.children.length === sections.length) {
@@ -1530,9 +1545,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // row still moving is left to finish, and settle() then keeps its focus
     // in view.
     applyFocus(true, true);
-    // Along the bottom the row in focus keeps its place as the rows are
-    // rebuilt; switched either way, the rows are placed afresh.
-    if (rowsAtBottom() || rowsAtBottom() !== wasAtBottom) keepRowInView(!rowsScroll.timer);
+    // A transform, unlike scrollTop, needs clamping again if the rows shrink.
+    if (changed || rowsAtBottom() || rowsAtBottom() !== wasAtBottom) keepRowInView(!rowsScroll.pending);
     wasAtBottom = rowsAtBottom();
     placeRows();
     if (!pointing && (!animating || state.arranging)) {
@@ -1639,8 +1653,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function devTileHtml(d, i, cls, path, status, cec) {
     var name = itemName(d);
     return '<div class="' + cls + '" data-c="' + i + '"><div class="dhead">' + devIcon(d) + '<div class="dtx"><div class="nm">' + esc(name) + '</div>' +
-      '<div class="path">' + esc(path) + '</div></div></div>' +
-      '<div class="st"><em>' + esc(status) + '</em><span>' + (cec ? esc(cec) : '') + '</span></div>' +
+      '<div class="path">' + esc(path) + '</div>' +
+      (status || cec ? '<div class="st"><em>' + esc(status) + '</em><span>' + esc(cec) + '</span></div>' : '') +
+      '</div></div>' +
       hiddenLabel + '</div>';
   }
 
@@ -2039,9 +2054,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // noScroll: focus only, as the pointer does, leaving each row where it is.
   function setClass(el, name) { if (el.className !== name) el.className = name; }
 
-  function applyFocus(instant, noScroll) {
+  function applyFocus(instant, noScroll, previousRow) {
     var rows = document.querySelectorAll('.row');
     for (var ri = 0; ri < rows.length; ri++) {
+      if (previousRow !== undefined && ri !== previousRow && ri !== state.row) continue;
       var rowEl = rows[ri], kind = rowEl.getAttribute('data-key'), active = ri === state.row && state.bar < 0 && !state.rail;
       // Written only where it changes: each write dirties the style the
       // layout reads below then wait on, every key (a G3, webOS 9.2.2).
@@ -2049,6 +2065,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var tiles = rowEl.querySelectorAll('.tile'), c = colOf(kind);
       for (var ci = 0; ci < tiles.length; ci++) {
         var on = active && ci === c;
+        if (ci === c) {
+          if (!tiles[ci].hasAttribute('data-selected')) tiles[ci].setAttribute('data-selected', '');
+        } else if (tiles[ci].hasAttribute('data-selected')) tiles[ci].removeAttribute('data-selected');
         setClass(tiles[ci], tiles[ci].className.replace(/ (focus|held)\b/g, '') + (on ? ' focus' : '') + (on && state.held ? ' held' : ''));
       }
       setClass(rowEl.querySelector('.sort'), 'sort' + (active && c === -1 ? ' focus' : ''));
@@ -2092,17 +2111,26 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * The rows' area scrolls up and down only when they do not all fit, to
    * keep the row in focus whole, its title included.
    */
-  var rowsScroll = { to: 0, timer: null };
+  var rowsScroll = { y: 0, to: 0, from: 0, start: 0, pending: false };
+  var wheelRest = null;
+  function noteRowWheel() {
+    if (!wheelRest) $('rows').setAttribute('data-wheeling', '');
+    else clearTimeout(wheelRest);
+    wheelRest = setTimeout(function () {
+      wheelRest = null;
+      $('rows').removeAttribute('data-wheeling');
+    }, 250);
+  }
   function rowsAtBottom() { return !!layout && layout.rowsBottom === true; }
   /*
    * Along the bottom the row in focus is always brought to the bottom, its
    * own margin below it, so only the rows before it show above and the ones
    * after it are out of sight below the screen.
    */
-  function keepRowInView(instant) {
-    var box = $('rows'), active = box.querySelector('.row.active');
+  function keepRowInView(instant, destination) {
+    var box = $('rows'), active = destination || box.querySelector('.row.active');
     if (!active) return;
-    var view = box.clientHeight, y = box.scrollTop;
+    var view = box.clientHeight, y = rowsScroll.to;
     var top = active.offsetTop - 6, bottom = active.offsetTop + active.offsetHeight + 6;
     if (rowsAtBottom()) {
       y = active.offsetTop + active.offsetHeight + (parseInt(getComputedStyle(active).marginBottom, 10) || 0) - view;
@@ -2112,21 +2140,34 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // Back at the first row, the space above it (clockGap) comes back too.
       if (y <= firstRowTop(box)) y = 0;
     }
-    y = Math.max(0, Math.min(y, box.scrollHeight - view));
-    // A scroll already headed there is left to finish.
-    if (y === rowsScroll.to && (rowsScroll.timer || Math.abs(box.scrollTop - y) < 1)) return;
+    y = Math.max(0, Math.min(y, $('rowStack').scrollHeight - view));
+    if (!instant && smoothScroll && rowsScroll.pending && y === rowsScroll.to) return;
+    var from = rowsScroll.y;
     rowsScroll.to = y;
-    box.className = y > firstRowTop(box) ? 'scrolled' : '';
-    clearInterval(rowsScroll.timer);
-    rowsScroll.timer = null;
-    if (instant) { box.scrollTop = y; if (liveTile) placeTilePreview(liveTile); return; }
-    var from = box.scrollTop, start = Date.now();
-    rowsScroll.timer = setInterval(function () {
-      var k = Math.min(1, (Date.now() - start) / 200);
-      box.scrollTop = from + (y - from) * (1 - Math.pow(1 - k, 3));
-      if (liveTile) placeTilePreview(liveTile);
-      if (k >= 1) { clearInterval(rowsScroll.timer); rowsScroll.timer = null; }
-    }, 16);
+    setClass(box, y > firstRowTop(box) ? 'scrolled' : '');
+    if (instant || !smoothScroll || Math.abs(from - y) < 1) {
+      if (from !== y) paintRows(y);
+      return;
+    }
+    // Retarget the pending frame on a burst of notches. A 16 ms interval
+    // can both miss a refresh and write twice before the next one.
+    rowsScroll.from = from;
+    rowsScroll.start = performance.now();
+    if (!rowsScroll.pending) nextFrame(scrollRows);
+    rowsScroll.pending = true;
+  }
+  function paintRows(y) {
+    rowsScroll.y = y;
+    var stack = $('rowStack');
+    stack.style.webkitTransform = stack.style.transform = 'translate3d(0,' + (-y) + 'px,0)';
+    if (liveTile) placeTilePreview(liveTile);
+  }
+  function scrollRows() {
+    rowsScroll.pending = false;
+    if (rowsScroll.y === rowsScroll.to) return;
+    var k = Math.min(1, (performance.now() - rowsScroll.start) / 200);
+    paintRows(rowsScroll.from + (rowsScroll.to - rowsScroll.from) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) { rowsScroll.pending = true; nextFrame(scrollRows); }
   }
   // Where the first row shown starts: scrolled past it, the top edge fades.
   function firstRowTop(box) {
@@ -2466,7 +2507,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       wheelFocused = true;
       stopPointing();
       landAll();
-      return move(d > 0 ? 1 : -1, 0);
+      return move(d > 0 ? 1 : -1, 0, true);
     }
     var key = hoverKey || (recents.open ? 'recents' : rowKey());
     var m = measure(key), tile = m && m.track.querySelector('.tile');
@@ -3266,7 +3307,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return c >= 0 && c < items(toKey).length ? c : -1;
   }
 
-  function move(dr, dc) {
+  function move(dr, dc, wheel) {
     var onSort = colOf(rowKey()) === -1;
     var fromKey = rowKey(), fromCol = colOf(fromKey), fromRow = state.row;
     // Left of any row's first tile is the search rail, outside arranging;
@@ -3283,6 +3324,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var to = nextShown(state.row + dr, dr);
       if (to >= 0 && to < layout.rows.length && shown(to)) state.row = to;
     }
+    if (wheel && state.row === fromRow) return;
     // Up and down from a row's Order go to the next row's.
     if (dr && onSort) state.col[rowKey()] = -1;
     // A row the pointer or the wheel moved is taken up from the tiles in
@@ -3299,6 +3341,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       else state.col[kind] = Math.max(state.arranging ? -1 : 0, Math.min(items(kind).length - 1, c + dc));
     }
     if (state.row !== fromRow || colOf(rowKey()) !== fromCol) navTick();
+    // Focus changes dim a whole row. Read both axes before the class
+    // changes, so measuring the destination does not force a layout.
+    if (wheel) {
+      var dest = rowElOf(kind);
+      if (dest) {
+        if (trackOf(kind).max) scrollTrack(dest, dest.querySelectorAll('.tile')[colOf(kind)]);
+        keepRowInView(false, dest);
+        noteRowWheel();
+        return applyFocus(false, true, fromRow);
+      }
+    }
     applyFocus();
   }
 
@@ -3675,6 +3728,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // The player has the <video> while it is open.
     if (iptv.player.open) return;
     var next = previewTarget();
+    // Avoid calling load() on an empty video on every focus change.
+    if (!next && !tilePreview.target && !iptv.tvStream.item && !$('preview').className && !previewHoldsVideo()) return;
     if (next && tilePreview.target && next.key === tilePreview.target.key) {
       applyPreviewSound();
       var moved = tilePreview.target.item !== next.item || tilePreview.target.col !== next.col || tilePreview.target.row !== next.row;
@@ -6401,11 +6456,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!c && !highlight) return src;
     var css = src;
     if (c) {
-      var swap = { '#ece7df': c.text, '#a39d93': shade(c.text, 0.69), '#6b665e': shade(c.text, 0.45),
+      var swap = { '#ece7df': c.text, '#ddd9d3': shade(c.text, 0.94), '#bbb7b1': shade(c.text, 0.79),
+                   '#b5b1ac': shade(c.text, 0.77), '#a39d93': shade(c.text, 0.69), '#6b665e': shade(c.text, 0.45),
                    '#e9ad55': c.accent, '#231d12': shade(c.accent, 0.15) };
       // Replace once: a chosen accent may itself be one of the original colours.
       // The focus frame takes the accent: an outline, or a shaped tile's ring.
-      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 2px #ece7df\b|#(?:ece7df|a39d93|6b665e|e9ad55|231d12)\b/g,
+      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 2px #ece7df\b|#(?:ece7df|ddd9d3|bbb7b1|b5b1ac|a39d93|6b665e|e9ad55|231d12)\b/g,
         function (m) {
           if (m === 'outline-color:#ece7df') return 'outline-color:' + c.accent;
           if (m === 'box-shadow:0 0 0 2px #ece7df') return 'box-shadow:0 0 0 2px ' + c.accent;
@@ -6416,7 +6472,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var hRgb = hexRgb(highlight);
       var focusRgba = rgbaStr(hRgb, 1, '.86');
       var tileRgba = rgbaStr(hRgb, 0.6, '.45');
-      css = css.replace(/rgba\(20,19,16,\.86\)|rgba\(12,11,10,\.45\)|#24211b\b/g, function (m) {
+      css = css.replace(/rgba\(20,19,16,\.86\)|rgba\(255,255,255,\.11\)|rgba\(12,11,10,\.45\)|#24211b\b/g, function (m) {
         if (m === 'rgba(12,11,10,.45)') return tileRgba;
         if (m === '#24211b') return highlight;
         return focusRgba;

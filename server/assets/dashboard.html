@@ -1369,6 +1369,10 @@ function glasshouseHomeRows(d) {
              hint: t('home.bar.isOnDesc', 'The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps.'),
              warn: d.bar.report ? tvCompatWarn(d.bar.webos) : undefined });
     if ((barOn || d.bar.byKey) && d.layout) {
+      if (barOn) {
+        r.push(homeSwitchRow(d, 'showAppLabels', t('home.showAppLabels', 'App labels'),
+          t('home.showAppLabelsDesc', 'Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.'), 'homeShow', d.layout.showAppLabels !== false));
+      }
       r.push(homeSwitchRow(d, 'homeBarClock', t('home.bar.clock', 'Clock'),
         t('home.bar.clockDesc', 'Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.'),
         'homeBarClock', d.layout.homeBarClock !== false));
@@ -1635,7 +1639,7 @@ var PEEK_MAX = 6;
 function homeRowNames() {
   return { app: t('home.row.apps', 'Apps'), dev: t('home.row.inputs', 'Inputs'), ch: t('home.row.channels', 'Channels'),
            rec: t('home.row.recommended', 'Recommended'), iptv: t('home.row.iptv', 'IPTV'),
-           ha: t('home.row.ha', 'Home Assistant') };
+           sport: t('home.row.sport', 'Sport now'), ha: t('home.row.ha', 'Home Assistant') };
 }
 
 function homeSwitchRow(d, key, label, hint, act, on) {
@@ -1756,8 +1760,10 @@ function homeRowRows(kind, d) {
       t('home.showAppCountDesc', 'Beside the Apps row: how many of the TV’s apps it shows.'), 'homeShow', lay.showAppCount !== false);
     if (unused) { countRow.act = null; countRow.cls = 'off'; countRow.hint = t('home.showAppCountAlt', 'Not shown in Alternative View, whose rows have no titles.'); }
     r.push(countRow);
-    r.push(homeSwitchRow(d, 'showAppLabels', t('home.showAppLabels', 'App labels'),
-      t('home.showAppLabelsDesc', 'Under each app icon on Glasshouse Home and Glasshouse Bar. Off leaves the icons on their own.'), 'homeShow', lay.showAppLabels !== false));
+    if (!d.bar || !d.bar.enabled) {
+      r.push(homeSwitchRow(d, 'showAppLabels', t('home.showAppLabels', 'App labels'),
+        t('home.showAppLabelsDesc', 'Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.'), 'homeShow', lay.showAppLabels !== false));
+    }
     r.push(homeSearchRow(d));
   }
   if (kind === 'dev') {

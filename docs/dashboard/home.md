@@ -141,6 +141,10 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
 ## Inputs and connected devices
 
+The standard layout fits four inputs across the screen. Each HDMI device shows its port and connection status below its name.
+
+![Four inputs on Glasshouse Home with sample apps and guide data](../screenshots/home-inputs.jpg)
+
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
 * **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV.
@@ -411,7 +415,7 @@ Each kind of motion has its own switch:
 * **Fade in and out (off by default):** Fades Glasshouse Home out before an app, input, channel, or recent app opens, and back in when returning. **Notifications** and **Search** open over Home without fading. Switching the TV off and on does not fade: Home is back as it was left.
 * **Wallpaper drift (on by default):** The picture shifts sideways by one display pixel every 3.75 seconds without zooming, to reduce image retention on OLED panels.
 * **Wallpaper cross-fade (on by default):** Cross-fades smoothly from one part of the day's background to the next.
-* **Smooth scrolling (on by default):** Rows glide smoothly to the focused tile rather than jumping abruptly.
+* **Smooth scrolling (on by default):** Rows glide to the focused tile. Turning the wheel up or down changes direction mid-glide. The fade at the top returns when the wheel stops. Turn this off to move straight to the focused tile.
 * **Sliding panels (on by default):** Slides Recent apps, Search, and More apps smoothly in and out.
 * **Snow (off by default):** Snowflakes drift down over Home, each at its own size, speed and sway: **In December** only, **When it snows**, or **Always**. **When it snows** follows the weather Glasshouse Home shows, from Home Assistant's weather entity or the internet (see **Weather**): the flakes start when its condition becomes snowy, or snow and rain, and stop when it changes, so the weather must be on. **Snow settles on the tiles** (on by default, shown once Snow is on): while it snows on Home, a little snow builds up on the app icons and the tops of the tiles in four steps over about five minutes, unevenly from tile to tile and never over their names, also while the screen saver is over Home, and melts a step a minute once it stops falling. Leaving Home for an app, an input or a channel, or switching Snow or its settling off, clears it. Once the snow lies two steps deep and the weather on Home is −5° or colder, icicles grow under the app icons, short of their names. The flakes are taken off the page under the screen saver and while Home is hidden, and hidden while a channel, the guide, Search, a folder or Recent apps is open.
 
@@ -448,7 +452,7 @@ Individual toggles in the **Shown on Home** section control informative badges a
 
 * **Last watched:** Displays the most recently active source in the top strip and highlights its tile. Behind an AV receiver, Last watched names the specific active downstream device (e.g. the console rather than the receiver) whenever recorded by the TV; if unrecorded, all connected devices on the port are named. The top strip stays empty until the saved layout loads. Switching it off leaves the clock in place.
 * **App count:** Displays the count of visible vs total apps (e.g. *"4 of 18 shown"*) next to the Apps row header. (Hidden in Alternative View).
-* **App labels:** Shows or hides app names beneath app icons on Glasshouse Home and Glasshouse Bar. Switched off, only the icons appear. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
+* **App labels:** Shows names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar. When using Glasshouse Bar, find **App labels** beside **Clock**. Input names stay visible. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
 * **Apps as cards:** Off by default. Switched on, apps show as wide dark cards rather than square icons, with a logo of your own on each where you add one (see [Card icons](#card-icons)); the name shows under the card in focus. An app with no card icon shows its own icon on the card.
 * **Card transparency:** With apps as cards, how see-through the cards not in focus are, from Solid to 90% (20% by default). The card in focus is always solid.
 * **Pulse on the app in focus:** Off by default. The ring around the app in focus breathes, with a soft glow around it, as a card or a square tile. Both the ring and the glow take the accent of Home's colours. The frame of the channel in focus in the TV guide and in the player's channel list breathes too.

@@ -505,6 +505,9 @@ function renderHome() {
   const exp = q('home-exp');
   if (exp) exp.hidden = !st.supported.ok || !(st.enabled || homeLauncherOpen);
   const launcher = homeLauncherOn() && homeLauncherChosen();
+  renderLauncherWall(launcher);
+  renderLauncherAccent(launcher);
+  renderLauncherSettings(launcher);
   q('home-wheel-row').hidden = !st.supported.ok || !st.enabled || launcher?.kind === 'web';
   q('home-wheel-home').hidden = !!launcher;
   q('home-wheel-minimal').hidden = launcher?.id !== 'minimal';
@@ -719,6 +722,13 @@ function renderHome() {
     alt.disabled = !homeWritable();
   }
   const barUsed = homeBarOn() || !!(st.enabled && st.bar && st.bar.byKey);
+  const barLabels = q('home-bar-app-labels');
+  if (barLabels) {
+    q('home-bar-app-labels-row').hidden = !st.layout || !homeBarOn();
+    const on = st.layout?.showAppLabels !== false;
+    updateToggle(barLabels, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    barLabels.disabled = !homeWritable();
+  }
   const barClockRow = q('home-bar-clock-row');
   if (barClockRow) barClockRow.hidden = !barUsed;
   const barClockBtn = q('home-bar-clock');
@@ -819,22 +829,49 @@ function renderHome() {
   if (modeGrid && customBtn) {
     modeGrid.querySelectorAll('.home-comm-card').forEach(n => n.remove());
     const commLaunchers = unavailable ? [] : homeLaunchersKept().filter(l => l.id.indexOf('community-') === 0);
-    commLaunchers.forEach(l => {
+    const official = [
+      { id: 'community-prism-3d', title: 'Prism 3D', description: t('home.prismDesc', 'A 3D gallery of glass tiles. Requires WebGL 1.') },
+      { id: 'community-solstice', title: 'Solstice', description: t('home.solsticeDesc', 'A floating dock over a lake at sunset.') },
+      { id: 'community-meridian', title: 'Meridian', description: t('home.meridianDesc', 'A globe that turns as you browse.') }
+    ];
+    const installed = new Map(commLaunchers.map(l => [l.id, l]));
+    if (!unavailable) official.forEach(info => {
+      const local = installed.get(info.id);
+      // Older URL installs could share an official ID. Keep their own title and artwork.
+      const source = 'https://github.com/rorygallagher2024/glasshouse-catalog/tree/main/packages/launchers/' + info.id.slice('community-'.length);
+      if (!local || local.sourceUrl === source) {
+        addCard(local, info);
+        installed.delete(info.id);
+      }
+    });
+    installed.forEach(l => addCard(l));
+
+    function addCard(local, officialInfo) {
+      const l = officialInfo || local;
+      const download = !local;
       const slug = l.id.slice('community-'.length);
       const cached = homeCommCache[slug] || {};
-      const prev = l.preview || cached.previewUrl || '';
+      const prev = officialInfo ? '/assets/launcher-previews/' + slug + '.webp' : l.preview || cached.previewUrl || '';
       const desc = l.description || cached.description || t('home.communityCardFallback', 'Installed community launcher.');
       const upd = cached.updateVersion || '';
       const metaParts = [];
-      if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
-      if (l.version) metaParts.push('v' + l.version);
+      if (officialInfo) metaParts.push(t('home.official', 'Official'));
+      else if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
+      if (local && local.version) metaParts.push('v' + local.version);
       const on = chosenId === l.id;
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'ss-card home-comm-card' + (on ? ' on' : '');
-      card.setAttribute('data-home-launcher', l.id);
       card.disabled = cardBusy;
-      card.onclick = () => homeLauncherUse(l.id);
+      if (download) {
+        card.dataset.homeDownload = slug;
+        card.onclick = () => communityInstall('launcher', slug, true);
+      } else {
+        card.dataset.homeLauncher = l.id;
+        card.onclick = () => homeLauncherUse(l.id);
+      }
+      const action = download ? (commState.launcher.installing === slug
+        ? t('community.installing', 'Installing…') : t('home.download', 'Download')) : '';
       const fallbackSvg = typeof galleryFallbackSvg === 'function' ? galleryFallbackSvg() : '';
       card.innerHTML = `<div class="ss-thumb">
           ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
@@ -845,10 +882,11 @@ function renderHome() {
         <div class="ss-card-body">
           <div class="ss-name">${esc(l.title)}</div>
           <div class="ss-desc">${esc(desc)}</div>
-          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}</div>` : ''}
+          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}
+            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</div>` : ''}
         </div>`;
       modeGrid.insertBefore(card, customBtn);
-    });
+    }
     if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
       homeCommAutoChecked = true;
       loadCommunity('launcher', false);
@@ -1074,16 +1112,10 @@ function renderHomeRows() {
               disabled: !usable, onclick: `homeToggleTile('${kind}', '${jsq(id)}')` })}
         </div></div>`;
     }).join('');
-    const labelsOn = !homeLayout || homeLayout.showAppLabels !== false;
-    const barLabelsRow = kind === 'app' ? `<div class="prot-row home-bar-only">
-      <div class="prot-main"><div class="prot-title">${esc(t('home.showAppLabels', 'App labels'))}</div>
-        <div class="prot-desc">${esc(t('home.showAppLabelsDesc', 'Under each app icon on Glasshouse Home and Glasshouse Bar. Off leaves the icons on their own.'))}</div></div>
-      <div class="prot-status">${renderToggle({ id: 'home-bar-app-labels', cls: labelsOn ? 'good' : 'idle', label: labelsOn ? t('common.on', 'On') : t('common.off', 'Off'),
-        on: labelsOn, disabled: !usable, onclick: "homeShow('showAppLabels')" })}</div></div>` : '';
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the IPTV tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the IPTV tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -3155,6 +3187,213 @@ function homeWallChoose(key) {
   const input = q('home-wall-file');
   input.value = '';
   input.click();
+}
+
+let launcherAccentSaving = false;
+function renderLauncherAccent(launcher) {
+  const row = q('home-launcher-accent');
+  const accent = launcher?.accent;
+  row.hidden = !accent;
+  if (!accent) return;
+  const picker = q('home-launcher-colour');
+  q('home-launcher-accent-title').textContent = launcher.title;
+  if (picker.dataset.revision !== accent.revision) {
+    picker.value = accent.value;
+    picker.dataset.revision = accent.revision;
+  }
+  const swatches = q('home-launcher-swatches');
+  if (swatches.dataset.original !== accent.original) {
+    swatches.dataset.original = accent.original;
+    swatches.replaceChildren();
+    for (const colour of new Set([accent.original.toLowerCase(), '#ffffff', '#96ddff', '#87efd0', '#d3b4ff', '#ffcf86'])) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = colour;
+      button.style.backgroundColor = colour;
+      button.onclick = () => homeSaveLauncherAccent(colour);
+      swatches.appendChild(button);
+    }
+  }
+  for (const button of swatches.children) {
+    button.setAttribute('aria-label', t('home.colours.accent', 'Accent') + ' ' + button.title);
+    button.setAttribute('aria-pressed', String(button.title === accent.value.toLowerCase()));
+  }
+  q('home-launcher-accent-reset').hidden = accent.value === accent.original;
+  row.querySelectorAll('button,input').forEach(el => { el.disabled = !homeWritable() || launcherAccentSaving; });
+}
+
+async function homeSaveLauncherAccent(accent) {
+  const launcher = homeLauncherChosen();
+  if (!launcher?.accent || !homeWritable() || launcherAccentSaving || accent === launcher.accent.value) return;
+  const picker = q('home-launcher-colour');
+  launcherAccentSaving = true;
+  renderLauncherAccent(launcher);
+  try {
+    await homePost('/api/home/launcher', { accent, revision: picker.dataset.revision });
+  } catch (e) { showErr(e.message); }
+  finally {
+    launcherAccentSaving = false;
+    delete picker.dataset.revision;
+    await loadHome();
+    renderLauncherAccent(homeLauncherOn() && homeLauncherChosen());
+  }
+}
+
+/*
+ * The settings a launcher declares in its launcher.json, saved into its store
+ * as each is changed. Labels come in the launcher's own languages, English
+ * where it has none for the dashboard's.
+ */
+let launcherSettingsSaving = false;
+function launcherText(map) {
+  if (!map) return '';
+  const lang = I18N.lang();
+  return map[lang] || map[lang.split('-')[0]] || map.en || '';
+}
+
+function renderLauncherSettings(launcher) {
+  const box = q('home-launcher-settings'), end = q('home-launcher-settings-end');
+  const settings = launcher && launcher.settings;
+  if (!settings) {
+    box.replaceChildren();
+    delete box.dataset.drawn;
+    end.hidden = true;
+    return;
+  }
+  const can = homeWritable() && !launcherSettingsSaving;
+  const drawn = JSON.stringify([settings, I18N.lang()]);
+  // Not while a field is being typed in: drawing again would lose it.
+  if (!box.dataset.blurHooked) {
+    box.dataset.blurHooked = '1';
+    box.addEventListener('focusout', () => setTimeout(() => renderLauncherSettings(homeLauncherOn() && homeLauncherChosen()), 0));
+  }
+  if (box.dataset.drawn !== drawn && !box.contains(document.activeElement)) {
+    box.dataset.drawn = drawn;
+    box.dataset.revision = settings.revision;
+    box.innerHTML = settings.fields.map((f, i) => {
+      const id = 'home-ls-' + i;
+      const help = launcherText(f.help);
+      const title = `<label class="prot-title" for="${id}">${esc(launcherText(f.label))}</label>` +
+        (help ? `<div class="prot-desc">${esc(help)}</div>` : '');
+      let control = '';
+      if (f.type === 'toggle') {
+        control = `<button type="button" class="pill pill-toggle ${f.value ? 'good' : 'idle'}" id="${id}" aria-pressed="${f.value}"
+          onclick="homeSaveLauncherSetting(${i}, ${!f.value})">${esc(f.value ? t('common.on', 'On') : t('common.off', 'Off'))}</button>`;
+      } else if (f.type === 'select') {
+        control = `<select class="pill-sel" id="${id}" onchange="homeSaveLauncherSetting(${i}, this.value)">` +
+          f.options.map(o => `<option value="${esc(o.value)}"${o.value === f.value ? ' selected' : ''}>${esc(launcherText(o.label))}</option>`).join('') +
+          '</select>';
+      } else if (f.type === 'number') {
+        const attr = k => f[k] !== undefined ? ` ${k}="${f[k]}"` : '';
+        control = `<input class="pill-sel home-ls-num" type="number" id="${id}" value="${f.value}"${attr('min')}${attr('max')}${attr('step')}
+          onchange="homeSaveLauncherSetting(${i}, this.value === '' ? null : Number(this.value))">`;
+      } else {
+        const ph = launcherText(f.placeholder);
+        return `<div class="prot-row"><div class="prot-main">${title}
+          <input class="home-ls-text" type="text" id="${id}" value="${esc(f.value)}" maxlength="${f.maxLength}" autocomplete="off" spellcheck="false"
+            ${ph ? `placeholder="${esc(ph)}"` : ''} onchange="homeSaveLauncherSetting(${i}, this.value)"></div></div>`;
+      }
+      return `<div class="prot-row"><div class="prot-main">${title}</div><div class="prot-status">${control}</div></div>`;
+    }).join('');
+  }
+  box.querySelectorAll('button,input,select').forEach(el => { el.disabled = !can; });
+  end.hidden = false;
+  const reset = q('home-launcher-settings-reset');
+  reset.disabled = !can || settings.fields.every(f => f.value === f.default);
+}
+
+async function homeSaveLauncherSettings(values) {
+  const launcher = homeLauncherChosen();
+  if (!launcher?.settings || !homeWritable() || launcherSettingsSaving) return;
+  const box = q('home-launcher-settings'), note = q('home-launcher-settings-note');
+  launcherSettingsSaving = true;
+  note.textContent = '';
+  renderLauncherSettings(launcher);
+  try {
+    await homePost('/api/home/launcher', { settings: values, revision: box.dataset.revision });
+  } catch (e) { note.textContent = e.message; }
+  finally {
+    launcherSettingsSaving = false;
+    // Drawn again from what was saved, a refused value included, once no field is being typed in.
+    delete box.dataset.drawn;
+    await loadHome();
+    renderLauncherSettings(homeLauncherOn() && homeLauncherChosen());
+  }
+}
+
+function homeSaveLauncherSetting(i, value) {
+  const f = homeLauncherChosen()?.settings?.fields[i];
+  if (f) homeSaveLauncherSettings({ [f.key]: value });
+}
+
+function homeLauncherSettingsReset() {
+  const fields = homeLauncherChosen()?.settings?.fields || [];
+  const values = {};
+  fields.forEach(f => { if (f.value !== f.default) values[f.key] = null; });
+  if (Object.keys(values).length) homeSaveLauncherSettings(values);
+}
+
+function renderLauncherWall(launcher) {
+  const row = q('home-launcher-wall');
+  const wall = launcher && launcher.wallpaper;
+  row.hidden = !wall;
+  if (!wall) return;
+  const preview = q('home-launcher-wall-preview');
+  const url = api('/home/launcher/' + wall.path + '?v=' + encodeURIComponent(wall.revision));
+  if (preview.getAttribute('src') !== url) {
+    preview.src = url;
+    q('home-launcher-wall-note').textContent = '';
+  }
+  q('home-launcher-wall-title').textContent = launcher.title;
+  q('home-launcher-wall-reset').hidden = !wall.custom;
+  row.querySelectorAll('button,input').forEach(el => { el.disabled = !homeWritable() || !!homeWallUploading; });
+}
+
+function homeLauncherPickPicture() {
+  const input = q('home-launcher-wall-file');
+  input.value = '';
+  input.dataset.revision = homeLauncherChosen().wallpaper.revision;
+  input.click();
+}
+
+function homeLauncherPicture(input) {
+  if (input.files[0]) homeSaveLauncherWall(input.files[0], input.dataset.revision);
+}
+
+function homeLauncherSolid() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 16;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = q('home-launcher-wall-colour').value;
+  ctx.fillRect(0, 0, 16, 16);
+  const rev = homeLauncherChosen().wallpaper.revision;
+  canvas.toBlob(blob => { if (blob) homeSaveLauncherWall(blob, rev); }, 'image/jpeg');
+}
+
+async function homeSaveLauncherWall(file, revision) {
+  const launcher = homeLauncherChosen();
+  if (!launcher?.wallpaper || !homeWritable() || homeWallUploading) return;
+  const note = q('home-launcher-wall-note');
+  homeWallUploading = 'launcher';
+  renderLauncherWall(launcher);
+  note.textContent = file ? t('home.wall.uploading', 'Uploading…') : '';
+  try {
+    if (file) {
+      const blob = await homePrepareWall(file);
+      const res = await fetch(api('/api/home/launcher/wallpaper?revision=' + encodeURIComponent(revision)), {
+        method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob
+      });
+      const r = await res.json();
+      if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
+    } else {
+      await homePost('/api/home/launcher', { restoreWallpaper: launcher.wallpaper.revision });
+    }
+    await loadHome();
+  } catch (e) { note.textContent = e.message; }
+  finally {
+    homeWallUploading = false;
+    renderLauncherWall(homeLauncherOn() && homeLauncherChosen());
+  }
 }
 
 function homeWallPicked(input) {
