@@ -38,6 +38,7 @@ Item {
         frame.pending = details || null;
         frame.waiting = true;
         frame.seed = Math.random() * 1000;
+        frame.ratio = 0;
         img.source = "";
         img.source = url;
     }
@@ -49,7 +50,12 @@ Item {
 
     // About ten minutes for one sweep, each frame on its own path.
     property real phase: frame.t * 2 * Math.PI / 600 + frame.seed
-    property bool filling: frame.fit === "fill"
+    // A picture already about the screen's shape, such as one made for a TV,
+    // fills it on "fit" too: drawn smaller, it would only gain a black border.
+    // Taken once as it loads: a fill decodes it at another size.
+    property real ratio: 0
+    property bool screenShaped: ratio > 0 && height > 0 && Math.abs(ratio / (width / height) - 1) < 0.12
+    property bool filling: frame.fit === "fill" || (frame.fit === "fit" && frame.screenShaped)
     property bool matted: frame.fit === "mat" || frame.fit === "matdark"
     property bool darkMat: frame.fit === "matdark"
     property int bevel: 12
@@ -89,6 +95,7 @@ Item {
         onStatusChanged: {
             if (!frame.waiting) return;
             if (status === Image.Ready) {
+                frame.ratio = img.implicitHeight > 0 ? img.implicitWidth / img.implicitHeight : 0;
                 frame.waiting = false;
                 frame.info = frame.pending;
                 frame.ready();
