@@ -37,6 +37,8 @@ WebOSWindow {
     property int seq: -1
     property string commandUrl: api.replace("/api/art/next", "/api/art/command") + (api.indexOf("?") === -1 ? "?" : "&") + "view=saver"
     property string fit: "fit"
+    // The fit of the picture on screen, which the mat follows.
+    property string shownFit: "fit"
     property string caption: "brief"
     property bool started: false
     property string note: ""
@@ -102,6 +104,7 @@ WebOSWindow {
         other.opacity = 0;
         release.target = other;
         release.restart();
+        win.shownFit = f.fit;
         win.started = true;
         win.note = "";
         win.labelUp = false;
@@ -154,6 +157,16 @@ WebOSWindow {
     Item {
         anchors.fill: parent
         opacity: win.level ? 1 : 0.68
+
+        // A mat, under both pictures so it stays as one fades into the next.
+        Rectangle {
+            anchors.fill: parent
+            color: win.shownFit === "matdark" ? "#26241f" : "#d8d2c6"
+            opacity: win.shownFit === "mat" || win.shownFit === "matdark" ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 3000; easing.type: Easing.InOutQuad } }
+            Behavior on color { ColorAnimation { duration: 3000 } }
+        }
 
         Frame { id: a; t: win.t; onReady: win.shown(a); onFailed: win.later(20) }
         Frame { id: b; t: win.t; onReady: win.shown(b); onFailed: win.later(20) }

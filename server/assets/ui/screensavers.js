@@ -843,7 +843,8 @@ function renderSsArt(art, locked) {
   fill('ss-art-minutes', (art.secondChoices || [30, 60, 120, 300, 600, 900, 1800, 3600]).map(n => [n,
     n === 3600 ? t('ss.art.oneHour', '1 hour') : n === 60 ? t('ss.art.oneMinute', '1 minute')
       : n < 60 ? t('ss.art.nSeconds', '{n} seconds', { n }) : t('ss.art.nMinutes', '{n} minutes', { n: n / 60 })]), s.seconds);
-  fill('ss-art-fit', [['fit', t('ss.art.fitWhole', 'Whole picture')], ['fill', t('ss.art.fitFill', 'Fill the screen')]], s.fit);
+  fill('ss-art-fit', [['fit', t('ss.art.fitWhole', 'Whole picture')], ['mat', t('ss.art.fitMat', 'On a light mat')],
+    ['matdark', t('ss.art.fitMatDark', 'On a dark mat')], ['fill', t('ss.art.fitFill', 'Fill the screen')]], s.fit);
   fill('ss-art-caption', [['brief', t('ss.art.capBrief', 'Briefly')], ['always', t('ss.art.capAlways', 'Always')], ['off', t('ss.art.capOff', 'Off')]], s.caption);
 
   const where = [];
