@@ -135,7 +135,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the built-in charcoal fill, and can also be stepped through presets on the TV app.
+    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the built-in charcoal fill, and can also be stepped through presets on the TV app. The accent also colours the TV's overlays that Glasshouse draws in an app of its own: the fill of the volume and brightness bars, the voice card's microphone badge and the input bar's dot for what is on. Under **Pure white** they keep their own colours. The bars that Glasshouse draws in LG's key handler on webOS 4 to 10 keep theirs.
 
 </div>
 
