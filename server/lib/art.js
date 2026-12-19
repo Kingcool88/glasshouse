@@ -54,7 +54,7 @@ var PICK_TRIES = 5;
 
 // How long each picture stays, in seconds.
 var SECONDS = [30, 60, 120, 300, 600, 900, 1800, 3600];
-var FITS = ['fit', 'fill'];
+var FITS = ['fit', 'mat', 'matdark', 'fill'];
 var CAPTIONS = ['brief', 'always', 'off'];
 var DEFAULTS = { mine: true, fileNames: false, collections: [], folders: [], seconds: 600, fit: 'fit', caption: 'brief' };
 // A label of the owner's own, kept beside its picture as <id>.json: as long as a collection's.

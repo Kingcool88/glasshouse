@@ -164,6 +164,14 @@ var steps = [
       });
     });
   },
+  // Either mat is a fit of its own, kept as picked.
+  function (done) {
+    art.save({ fit: 'matdark' }, function (r) {
+      assert.strictEqual(r.ok, true);
+      assert.strictEqual(art.status().settings.fit, 'matdark');
+      art.save({ fit: 'fit' }, function () { done(); });
+    });
+  },
   // A collection picked: two paintings come ahead, one at a time.
   function (done) {
     art.save({ collections: ['cma-modern'], seconds: 30 }, function (r) {
