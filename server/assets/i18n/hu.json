@@ -5203,5 +5203,7 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Ezt csak az ehhez engedéllyel rendelkező bővítmény teheti meg, amíg a képernyőn van."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "A képernyő alacsony felbontású képének látása"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "LG jelinformáció"},
- "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG jelinformáció (VRR, HDMI)"}
+ "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG jelinformáció (VRR, HDMI)"},
+ "ha.voice.onMicOnly": {"text": "Tartsa nyomva a mikrofon vagy AI gombot, beszéljen, majd engedje el.", "from": "Hold the microphone or AI button, speak, and let go."},
+ "ha.voice.offMicOnly": {"text": "Bekapcsolva a mikrofon vagy AI gomb a Home Assistantnak hallgat. Az LG hangbevitele ehhez futva marad.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."}
 }

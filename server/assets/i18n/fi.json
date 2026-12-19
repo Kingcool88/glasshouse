@@ -5179,5 +5179,7 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Vain lisäosa, jolla on tämä käyttöoikeus, voi tehdä sen, ja vain kun se on näytöllä."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Nähdä näytöstä matalaresoluutioinen kuva"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "LG:n signaalitiedot"},
- "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG:n signaalitiedot (VRR, HDMI)"}
+ "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG:n signaalitiedot (VRR, HDMI)"},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Pidä mikrofoni- tai AI-painiketta painettuna, puhu ja päästä irti."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Päällä mikrofoni- tai AI-painike kuuntelee Home Assistantia varten. LG:n puhesyöte pysyy sitä varten käynnissä."}
 }

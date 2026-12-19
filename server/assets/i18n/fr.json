@@ -5049,5 +5049,7 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Seul un module disposant de cette autorisation peut le faire, pendant qu’il est à l’écran."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Voir une image basse résolution de l’écran"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "Infos du signal LG"},
- "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Infos du signal LG (VRR, HDMI)"}
+ "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Infos du signal LG (VRR, HDMI)"},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Maintenez le bouton micro ou AI, parlez, puis relâchez."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Activé, le bouton micro ou AI écoute pour Home Assistant. La saisie vocale de LG reste active pour cela."}
 }
