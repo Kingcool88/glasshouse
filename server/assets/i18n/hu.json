@@ -5205,5 +5205,11 @@
  "ctl.signalInfo": {"from": "LG signal info", "text": "LG jelinformáció"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG jelinformáció (VRR, HDMI)"},
  "ha.voice.onMicOnly": {"text": "Tartsa nyomva a mikrofon vagy AI gombot, beszéljen, majd engedje el.", "from": "Hold the microphone or AI button, speak, and let go."},
- "ha.voice.offMicOnly": {"text": "Bekapcsolva a mikrofon vagy AI gomb a Home Assistantnak hallgat. Az LG hangbevitele ehhez futva marad.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."}
+ "ha.voice.offMicOnly": {"text": "Bekapcsolva a mikrofon vagy AI gomb a Home Assistantnak hallgat. Az LG hangbevitele ehhez futva marad.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."},
+ "home.clockGap": {"text": "Hely az óra alatt", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Ki", "from": "Off"},
+ "home.clockGap.small": {"text": "Kevés", "from": "A little"},
+ "home.clockGap.medium": {"text": "Közepes", "from": "Medium"},
+ "home.clockGap.large": {"text": "Sok", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Ha több sor van, mint amennyi kifér a képernyőre, az első sor kicsivel az óra alatt kezdődik, nem közvetlenül alatta, az utolsók pedig a képernyő alatt várnak. A Sorok alul beállítással nincs hatása.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

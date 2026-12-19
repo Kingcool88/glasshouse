@@ -5051,5 +5051,11 @@
  "ctl.signalInfo": {"from": "LG signal info", "text": "Infos du signal LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Infos du signal LG (VRR, HDMI)"},
  "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Maintenez le bouton micro ou AI, parlez, puis relâchez."},
- "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Activé, le bouton micro ou AI écoute pour Home Assistant. La saisie vocale de LG reste active pour cela."}
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Activé, le bouton micro ou AI écoute pour Home Assistant. La saisie vocale de LG reste active pour cela."},
+ "home.clockGap": {"text": "Espace sous l’horloge", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Désactivé", "from": "Off"},
+ "home.clockGap.small": {"text": "Un peu", "from": "A little"},
+ "home.clockGap.medium": {"text": "Moyen", "from": "Medium"},
+ "home.clockGap.large": {"text": "Beaucoup", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Avec plus de rangées que l’écran n’en contient, la première commence un peu sous l’horloge plutôt que juste en dessous, et les dernières attendent sous l’écran. Sans effet avec Rangées en bas.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

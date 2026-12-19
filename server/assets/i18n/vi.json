@@ -5045,5 +5045,11 @@
  "ctl.signalInfo": {"from": "LG signal info", "text": "Thông tin tín hiệu LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Thông tin tín hiệu LG (VRR, HDMI)"},
  "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Giữ nút micrô hoặc AI, nói rồi thả ra."},
- "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Khi bật, nút micrô hoặc AI sẽ nghe cho Home Assistant. Tính năng nhập giọng nói của LG vẫn chạy cho việc này."}
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Khi bật, nút micrô hoặc AI sẽ nghe cho Home Assistant. Tính năng nhập giọng nói của LG vẫn chạy cho việc này."},
+ "home.clockGap": {"text": "Khoảng trống dưới đồng hồ", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Tắt", "from": "Off"},
+ "home.clockGap.small": {"text": "Ít", "from": "A little"},
+ "home.clockGap.medium": {"text": "Vừa", "from": "Medium"},
+ "home.clockGap.large": {"text": "Nhiều", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Khi có nhiều hàng hơn mức màn hình chứa được, hàng đầu tiên bắt đầu thấp hơn đồng hồ một chút thay vì ngay bên dưới, và các hàng cuối chờ bên dưới màn hình. Không có tác dụng với Hàng dọc theo cạnh dưới.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

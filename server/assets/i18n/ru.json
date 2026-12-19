@@ -5184,5 +5184,11 @@
  "ctl.signalInfo": {"from": "LG signal info", "text": "Информация о сигнале LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Информация о сигнале LG (VRR, HDMI)"},
  "ha.voice.onMicOnly": {"text": "Удерживайте кнопку микрофона или AI, говорите и отпустите.", "from": "Hold the microphone or AI button, speak, and let go."},
- "ha.voice.offMicOnly": {"text": "Если включено, кнопка микрофона или AI слушает для Home Assistant. Голосовой ввод LG для этого остаётся запущенным.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."}
+ "ha.voice.offMicOnly": {"text": "Если включено, кнопка микрофона или AI слушает для Home Assistant. Голосовой ввод LG для этого остаётся запущенным.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."},
+ "home.clockGap": {"text": "Отступ под часами", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Выкл.", "from": "Off"},
+ "home.clockGap.small": {"text": "Небольшой", "from": "A little"},
+ "home.clockGap.medium": {"text": "Средний", "from": "Medium"},
+ "home.clockGap.large": {"text": "Большой", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Если рядов больше, чем помещается на экране, первый ряд начинается чуть ниже часов, а не сразу под ними, а последние ждут ниже экрана. Не действует с рядами вдоль нижнего края.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }
