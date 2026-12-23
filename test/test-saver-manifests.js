@@ -122,8 +122,12 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   env.files[path.join(APP, '.tvweb-screensaver')] = 'vitals';
   screensavers.restageScreensaver();
   var main = env.files[path.join(STAGE, 'qml', 'main.qml')];
-  assert.ok(/GlasshouseNowPlaying \{ anchors\.fill: parent; z: 1000001; feed: "http:\/\/127\.0\.0\.1:8123\/api\/nowplaying\?k=abc" \}\n\}\s*$/.test(main), 'the card last, with its address');
+  assert.ok(/GlasshouseNowPlaying \{ anchors\.fill: parent; z: 1000001; shade: 0; feed: "http:\/\/127\.0\.0\.1:8123\/api\/nowplaying\?k=abc" \}\n\}\s*$/.test(main), 'the card last, with its address');
   assert.ok(/Item \{/.test(env.files[path.join(STAGE, 'qml', 'GlasshouseNowPlaying.qml')] || ''), 'its component staged beside it');
+  env.files[path.join(APP, '.tvweb-brightness')] = '13';
+  screensavers.restageScreensaver();
+  assert.ok(env.files[path.join(STAGE, 'qml', 'main.qml')].indexOf('shade: 0.8;') !== -1, 'as dark as the brightness makes it below 65%');
+  delete env.files[path.join(APP, '.tvweb-brightness')];
   screensavers.init({
     luna: env.mockLuna,
     config: { port: 8123, allowControl: true, token: 'abc' },

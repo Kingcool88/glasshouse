@@ -1137,23 +1137,34 @@ function nowPlayingUrl() {
 }
 
 /*
+ * How dark the card is, as the black over it: it is drawn for TUNED_DIM and
+ * up, and follows the brightness below it. An app's own screen saver does not
+ * take Glasshouse's brightness, so neither does the card over it.
+ */
+function nowPlayingShade(e, brightness) {
+  if (e.fromApp || brightness >= TUNED_DIM) return 0;
+  return Math.round((1 - brightness / TUNED_DIM) * 1000) / 1000;
+}
+
+/*
  * The card as the last child of a QML screen saver's root, above its own
  * layers and Glasshouse's brightness layer, with its component beside it.
  */
-function withNowPlaying(qml, qmlDir) {
+function withNowPlaying(qml, qmlDir, shade) {
   var end = qml.lastIndexOf('}');
   if (end === -1) return qml;
   fs.writeFileSync(path.join(qmlDir, NOW_PLAYING_QML), oldQt(fs.readFileSync(path.join(NOW_PLAYING_DIR, NOW_PLAYING_QML), 'utf8')));
   return qml.slice(0, end) +
     '\n    // Glasshouse\'s Now playing card.\n' +
-    '    GlasshouseNowPlaying { anchors.fill: parent; z: 1000001; feed: ' + JSON.stringify(nowPlayingUrl()) + ' }\n' +
+    '    GlasshouseNowPlaying { anchors.fill: parent; z: 1000001; shade: ' + shade + '; feed: ' + JSON.stringify(nowPlayingUrl()) + ' }\n' +
     qml.slice(end);
 }
 
-function withNowPlayingWeb(html) {
+function withNowPlayingWeb(html, shade) {
   var at = html.lastIndexOf('</body>');
   var script = fs.readFileSync(path.join(NOW_PLAYING_DIR, 'nowplaying-web.js'), 'utf8')
-    .replace(/__TVWEB_NOW_PLAYING__/g, function () { return nowPlayingUrl().replace(/'/g, '%27'); });
+    .replace(/__TVWEB_NOW_PLAYING__/g, function () { return nowPlayingUrl().replace(/'/g, '%27'); })
+    .replace(/__TVWEB_NOW_PLAYING_SHADE__/g, String(shade));
   var tag = '<script>\n' + script.replace(/<\//g, '<\\/') + '</script>\n';
   return at === -1 ? html + tag : html.slice(0, at) + tag + html.slice(at);
 }
@@ -1748,7 +1759,7 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
     var webMain = path.join(dir, e.main);
     mkdirp(path.dirname(webMain));
     var page = fillSaverWeb(e, mainSource, level);
-    if (!previewId && nowPlayingModule && nowPlayingModule.active()) page = withNowPlayingWeb(page);
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) page = withNowPlayingWeb(page, nowPlayingShade(e, level));
     fs.writeFileSync(webMain, page);
     if (previewId) {
       fs.writeFileSync(path.join(dir, 'entry.js'), 'window.__glasshousePreviewSrc=' + JSON.stringify('preview/' + e.main) + ';\n');
@@ -1756,7 +1767,7 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
   }
   else {
     var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
-    if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir, nowPlayingShade(e, level));
     if (previewId) {
       // Keep the saver above the source in its own app window.
       qml = qml.replace(/(['"])com\.webos\.app\.screensaver\1/g, JSON.stringify(previewId))

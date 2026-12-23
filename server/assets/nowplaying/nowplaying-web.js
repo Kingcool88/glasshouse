@@ -1,7 +1,8 @@
 /*
  * Glasshouse's Now playing card for a web screen saver, the same as
  * GlasshouseNowPlaying.qml draws in a QML one. Put into the saver's page
- * before </body> while it is on, with __TVWEB_NOW_PLAYING__ its address.
+ * before </body> while it is on, with __TVWEB_NOW_PLAYING__ its address and
+ * __TVWEB_NOW_PLAYING_SHADE__ the black over it, 0 to 1.
  * Strict ES5: the TV's own browser runs it.
  */
 (function () {
@@ -24,7 +25,10 @@
     '#gh-np .t{font-size:1.36vw;font-weight:600}' +
     '#gh-np .a{color:#c9c9cf;font-size:1.1vw}' +
     '#gh-np .b{height:.17vw;border-radius:1vw;background:rgba(255,255,255,.12);margin-top:.55vw;overflow:hidden}' +
-    '#gh-np .b i{display:block;height:100%;background:#e9ad55;width:0}';
+    '#gh-np .b i{display:block;height:100%;background:#e9ad55;width:0}' +
+    // Its edge too: a border's width outside the padding it is placed in.
+    '#gh-np:after{content:"";position:absolute;top:-1px;right:-1px;bottom:-1px;left:-1px;border-radius:1vw;' +
+    'background:#000;opacity:__TVWEB_NOW_PLAYING_SHADE__}';
   document.head.appendChild(css);
   var card = document.createElement('div');
   card.id = 'gh-np';

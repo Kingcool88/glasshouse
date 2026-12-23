@@ -12,6 +12,8 @@ import QtQuick 2.0
 Item {
     id: np
     property string feed: ""
+    // Black over the card, 0 to 1, where the screen saver is set darker than the card is drawn for.
+    property real shade: 0
     property real s: width > 0 ? width / 1920 : 1
     property int shownId: -1
     property int holdMs: 6000
@@ -159,6 +161,14 @@ Item {
                     color: "#e9ad55"
                 }
             }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: "black"
+            opacity: np.shade
+            visible: opacity > 0
         }
     }
 }
