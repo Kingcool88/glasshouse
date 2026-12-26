@@ -361,6 +361,18 @@ haCamera.close();
 assert.strictEqual(holds[1].stopped, true);
 assert.strictEqual(limit, 120000);
 
+// A polite card gives way to a camera being watched, not to one another app covers.
+haCamera.watch('camera.street', 'Street', true, function () {});
+haCamera.current(tok());
+haCamera.show({ camera: 'camera.door', title: 'Door', polite: true }, function (r) { result = r; });
+assert.strictEqual(result.ok, false, 'not over a camera being watched');
+silences()[0].fn();
+haCamera.show({ camera: 'camera.door', title: 'Door', polite: true }, function (r) { result = r; });
+assert.strictEqual(result.ok, true, 'shown once another app covers the camera');
+assert.strictEqual(haCamera.current(tok()).title, 'Door');
+haCamera.close();
+holds = [{}, {}];
+
 // A page that never opens, as with Back pressed at once, asks for nothing.
 haCamera.watch('camera.street', 'Street', true, function () {});
 assert.ok(limit > 600000);
@@ -372,6 +384,68 @@ assert.strictEqual(limit, 120000);
 haCamera.close();
 haCamera.init({ busSubscribe: null });
 console.log('  \u2713 a camera another app covers lets go of the screen saver and the TV\'s limit');
+// The camera app is started ahead, out of sight and without a card's token,
+// once in a while and never over a card.
+var ahead = [];
+haCamera.init({ webos: '3.4.0', luna: function (uri, params, cb) { if (/launch$/.test(uri)) ahead.push(params); cb({ returnValue: true }); } });
+haCamera.warm();
+assert.strictEqual(ahead.length, 0, 'not on webOS 3');
+haCamera.init({ webos: '10.3.1' });
+var realNow = Date.now, at = realNow() + 60000;
+var started = function () { return ahead.filter(function (p) { return p.preload; }).length; };
+Date.now = function () { return at; };
+haCamera.warm();
+haCamera.warm();
+assert.deepEqual(ahead, [{ id: haCamera.APP, preload: 'full', params: { warm: true } }]);
+at += 80000;
+haCamera.warm();
+assert.strictEqual(started(), 2);
+haCamera.watch('camera.street', 'Street', true, function () {});
+at += 80000;
+haCamera.warm();
+assert.strictEqual(started(), 2, 'not while a card is up');
+haCamera.close();
+haCamera.warm();
+assert.strictEqual(started(), 2, 'nor into the app closing');
+at += 2500;
+haCamera.warm();
+assert.strictEqual(started(), 3);
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.strictEqual(started(), 3, 'a card for the waiting app starts nothing more');
+haCamera.close();
+// Nothing is waiting: the app is started out of sight first, and the card follows once the TV has answered.
+at += 80000;
+ahead = [];
+var answers = [];
+haCamera.init({ luna: function (uri, params, cb) { if (/launch$/.test(uri)) { ahead.push(params); answers.push(cb); } else cb({ returnValue: true }); } });
+haCamera.watch('camera.street', 'Street', true, function (r) { result = r; });
+assert.deepEqual(ahead, [{ id: haCamera.APP, preload: 'full', params: { warm: true } }]);
+answers[0]({ returnValue: false });
+assert.strictEqual(ahead.length, 2, 'a refused start does not keep the card back');
+assert.ok(ahead[1].params.token && !ahead[1].preload);
+answers[1]({ returnValue: true });
+assert.strictEqual(result.ok, true);
+haCamera.close();
+// A card over before the TV answered is not launched into the next one.
+at += 80000;
+ahead = [];
+answers = [];
+haCamera.watch('camera.street', 'Street', true, function () {});
+haCamera.close();
+answers[0]({ returnValue: true });
+assert.strictEqual(ahead.length, 1);
+// webOS 4 loses a card that arrives before the app has loaded: neither a focused tile nor a card starts the app first.
+haCamera.init({ webos: '4.4.3' });
+at += 80000;
+ahead = [];
+haCamera.warm();
+assert.strictEqual(ahead.length, 0, 'a focused tile starts nothing on webOS 4');
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.strictEqual(ahead.length, 1);
+assert.ok(ahead[0].params.token && !ahead[0].preload);
+haCamera.close();
+Date.now = realNow;
+console.log('  \u2713 the camera app is started ahead of the card');
 
 /*
  * A TV whose own picture goes black under the page's video (#2523): the card

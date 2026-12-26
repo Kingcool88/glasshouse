@@ -159,6 +159,31 @@ console.log('Running test-controls.js ...');
   console.log('  ✓ Action parameters and power safety validations enforce strict rules');
 })();
 
+// Screen off among the energy saving steps leaves the chosen step alone, and
+// another step brings the screen back.
+(function () {
+  var calls = [], power = 'Active', canTurnOff = true;
+  function names() { return calls.map(function (c) { return c.uri.split('/').pop() + (c.payload.settings ? ':' + c.payload.settings.energySaving : ''); }); }
+  controls.init({ config: { allowControl: true }, inputs: INPUTS, luna: function (uri, payload, cb) {
+    calls.push({ uri: uri, payload: payload });
+    if (/turnOffScreen$/.test(uri)) { if (canTurnOff) power = 'Screen Off'; return cb({ returnValue: canTurnOff }); }
+    if (/turnOnScreen$/.test(uri)) power = 'Active';
+    cb(/getPowerState$/.test(uri) ? { returnValue: true, state: power } : { returnValue: true });
+  } });
+  var ok = 0;
+  function send(v) { calls = []; controls.doControl('energySaving', v, function (res) { if (res.ok) ok++; }); return names(); }
+  assert.deepEqual(send('screen_off'), ['turnOffScreen'], 'the step is not written over');
+  assert.deepEqual(send('min'), ['setSystemSettings:min', 'getPowerState', 'turnOnScreen']);
+  assert.deepEqual(send('max'), ['setSystemSettings:max'], 'only once');
+  send('screen_off');
+  power = 'Active';
+  assert.deepEqual(send('max'), ['setSystemSettings:max', 'getPowerState'], 'nothing to bring back once woken');
+  canTurnOff = false;
+  assert.deepEqual(send('screen_off'), ['turnOffScreen', 'setSystemSettings:screen_off'], 'LG\'s step where the TV cannot turn the screen off by itself');
+  assert.strictEqual(ok, 6);
+})();
+console.log('  \u2713 Screen off among the energy saving steps keeps the step chosen');
+
 // 4. Execution and Luna service dispatch
 (function testLunaDispatch() {
   var lastCall = null;
@@ -675,18 +700,26 @@ console.log('Running test-controls.js ...');
   // Its timing is logged as Home's is; node 0.10 has no console.debug.
   var debugBefore = console.debug;
   console.debug = function () {};
-  var barOn = true;
+  var barOn = true, beside = '';
   urgent.length = 0;
-  controls.init({ homeBar: { APP: 'com.tvweb.homebar', enabled: function () { return barOn; } } });
+  controls.init({ homeBar: { APP: 'com.tvweb.homebar', enabled: function () { return barOn; }, besideHome: function () { return beside; } } });
   controls.doControl('rcu', 'home', function (res) { assert.strictEqual(res.ok, true); });
   var opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
   assert.strictEqual(opened.id, 'com.tvweb.homebar');
   assert.strictEqual(opened.params.glasshouse, 'bar');
   assert.ok(opened.params.press > 0, 'a press id of its own');
+  assert.strictEqual(opened.params.home, undefined);
   barOn = false;
   urgent.length = 0;
   controls.doControl('rcu', 'home', function () {});
   assert.deepEqual(urgent, ['com.webos.applicationManager/launch {"id":"com.webos.app.home"}'], 'LG\'s Home with the Bar not chosen');
+  // Beside Glasshouse Home, where its Home button opens the Bar (#1699).
+  beside = 'com.webos.app.home';
+  urgent.length = 0;
+  controls.doControl('rcu', 'home', function () {});
+  opened = JSON.parse(urgent[0].split(' ').slice(1).join(' '));
+  assert.strictEqual(opened.id, 'com.tvweb.homebar');
+  assert.strictEqual(opened.params.home, 'com.webos.app.home', 'the Home a further press opens');
   console.debug = debugBefore;
   console.log('  ✓ with Glasshouse Bar chosen, Home opens the Bar rather than LG\'s Home');
 })();
